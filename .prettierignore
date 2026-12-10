@@ -1,0 +1,5 @@
+dist/
+.angular/
+node_modules/
+coverage/
+src/app/core/api/generated/

@@ -1,0 +1,260 @@
+<section class="cmd-page" [attr.aria-label]="'commissions.detail.pageAria' | transloco">
+  <a class="cmd-back-link" [routerLink]="language.link('account', 'commissions')">
+    <lucide-icon [img]="BackIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+    <span>{{ 'commissions.detail.backToList' | transloco }}</span>
+  </a>
+
+  @if (store.loadingDetail() && !commission()) {
+    <div class="cmd-skeleton-stack" aria-busy="true">
+      <ui-skeleton variant="text" width="14rem" height="2rem" />
+      <ui-skeleton variant="rect" width="100%" height="14rem" />
+      <ui-skeleton variant="rect" width="100%" height="12rem" />
+    </div>
+  } @else if (store.detailNotFound()) {
+    <ui-empty-state
+      [eyebrow]="'commissions.detail.notFoundEyebrow' | transloco"
+      [title]="'commissions.detail.notFoundTitle' | transloco"
+      [description]="'commissions.detail.notFoundDesc' | transloco"
+    >
+      <lucide-icon uiEmptyIcon [img]="PaletteIcon" [size]="22" [strokeWidth]="1.5" />
+      <a class="cmd-primary-link" [routerLink]="language.link('account', 'commissions')">
+        {{ 'commissions.detail.backToList' | transloco }}
+      </a>
+    </ui-empty-state>
+  } @else if (store.detailError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'commissions.detail.errorTitle' | transloco"
+      (retry)="retryLoad()"
+    />
+  } @else if (commission(); as current) {
+    <header class="cmd-header">
+      <div class="cmd-header__copy">
+        <span class="gallery-eyebrow">{{ 'commissions.detail.eyebrow' | transloco }}</span>
+        <h1 class="cmd-header__title font-display">
+          {{ language.isRtl() ? current.mediumNameAr : current.mediumNameEn }}
+          <span class="cmd-header__dims tabular-nums">
+            <bdi appBdi>· {{ current.widthCm }} × {{ current.heightCm }} cm</bdi>
+          </span>
+        </h1>
+        <p class="cmd-header__date">
+          <time [attr.datetime]="current.createdAtUtc">
+            {{ current.createdAtUtc | cairoDate: 'datetime' }}
+          </time>
+        </p>
+      </div>
+
+      <ui-badge [variant]="statusVariant(current.status)" size="md" [dot]="true">
+        {{ statusKey(current.status) | transloco }}
+      </ui-badge>
+    </header>
+
+    <!-- Converted Commission → Link directly to Track Commission Order -->
+    @if (isConverted()) {
+      <section class="cmd-callout cmd-callout--success">
+        <div class="cmd-callout__copy">
+          <div class="cmd-callout__title-row">
+            <lucide-icon [img]="CheckIcon" [size]="18" [strokeWidth]="1.7" aria-hidden="true" />
+            <h2 class="cmd-callout__title font-display">
+              {{ 'commissions.converted.title' | transloco }}
+            </h2>
+          </div>
+          <p class="cmd-callout__desc">{{ 'commissions.converted.desc' | transloco }}</p>
+        </div>
+        <a
+          class="cmd-order-link"
+          [routerLink]="language.link('account', 'orders', current.orderId!)"
+        >
+          <span>{{ 'commissions.converted.trackOrderCta' | transloco }}</span>
+          <lucide-icon [img]="ArrowIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+        </a>
+      </section>
+    }
+
+    <!-- AwaitingDeposit → Continue Online Deposit Payment or View Order -->
+    @if (isAwaitingDeposit()) {
+      <section class="cmd-callout cmd-callout--accent">
+        <div class="cmd-callout__copy">
+          <span class="gallery-eyebrow">{{
+            'commissions.awaitingDeposit.eyebrow' | transloco
+          }}</span>
+          <h2 class="cmd-callout__title font-display">
+            {{ 'commissions.awaitingDeposit.title' | transloco }}
+          </h2>
+          <p class="cmd-callout__desc">{{ 'commissions.awaitingDeposit.desc' | transloco }}</p>
+        </div>
+        <div class="cmd-callout__actions">
+          <ui-button
+            variant="accent"
+            size="md"
+            [loading]="store.retryingDeposit()"
+            (pressed)="onContinueDepositPayment()"
+          >
+            <lucide-icon [img]="CardIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true" />
+            <span>{{ 'commissions.awaitingDeposit.payDepositCta' | transloco }}</span>
+          </ui-button>
+          <a
+            class="cmd-secondary-link"
+            [routerLink]="language.link('account', 'orders', current.orderId!)"
+          >
+            {{ 'commissions.awaitingDeposit.viewOrder' | transloco }}
+          </a>
+        </div>
+      </section>
+    }
+
+    <!-- Declined by Studio -->
+    @if (isDeclined()) {
+      <section class="cmd-callout cmd-callout--danger">
+        <div class="cmd-callout__copy">
+          <div class="cmd-callout__title-row">
+            <lucide-icon [img]="AlertIcon" [size]="18" [strokeWidth]="1.7" aria-hidden="true" />
+            <h2 class="cmd-callout__title">{{ 'commissions.declined.title' | transloco }}</h2>
+          </div>
+          @if (current.declineReason) {
+            <p class="cmd-callout__desc">{{ current.declineReason }}</p>
+          } @else {
+            <p class="cmd-callout__desc">{{ 'commissions.declined.defaultDesc' | transloco }}</p>
+          }
+        </div>
+        <a class="cmd-primary-link" [routerLink]="language.link('commission', 'new')">
+          {{ 'commissions.declined.revisedCta' | transloco }}
+        </a>
+      </section>
+    }
+
+    <!-- Quote Card (when studio has sent one or more quotes) -->
+    @if (current.quotes.length > 0) {
+      <app-commission-quote-card
+        [quotes]="current.quotes"
+        [canDecide]="!!payableQuote()"
+        [nowMs]="nowMs()"
+        [approving]="store.approving()"
+        [rejecting]="store.rejecting()"
+        (approveRequested)="openApproveModal($event)"
+        (rejectRequested)="onRejectQuote()"
+      />
+    }
+
+    <div class="cmd-grid">
+      <!-- Private Reference Image (FR-COM-02 short-lived signed URL) -->
+      <section class="cmd-card">
+        <div class="cmd-card__head">
+          <span class="gallery-eyebrow">{{
+            'commissions.detail.referenceEyebrow' | transloco
+          }}</span>
+          <h2 class="cmd-card__title font-display">
+            {{ 'commissions.detail.referenceTitle' | transloco }}
+          </h2>
+        </div>
+
+        <div class="cmd-ref-frame">
+          @if (!imageLoadFailed() && current.referenceImageUrl) {
+            <img
+              class="cmd-ref-img no-rtl-flip"
+              [src]="current.referenceImageUrl"
+              [alt]="'commissions.detail.referenceAlt' | transloco"
+              (error)="onReferenceImageError()"
+            />
+          } @else {
+            <div class="cmd-ref-fallback">
+              <lucide-icon
+                [img]="ImageOffIcon"
+                [size]="28"
+                [strokeWidth]="1.4"
+                aria-hidden="true"
+              />
+              <p>{{ 'commissions.detail.signedUrlExpired' | transloco }}</p>
+              <ui-button variant="secondary" size="sm" (pressed)="retryLoad()">
+                <lucide-icon
+                  [img]="RefreshIcon"
+                  [size]="14"
+                  [strokeWidth]="1.6"
+                  aria-hidden="true"
+                />
+                <span>{{ 'commissions.detail.refreshLink' | transloco }}</span>
+              </ui-button>
+            </div>
+          }
+        </div>
+
+        <p class="cmd-privacy-note">
+          <lucide-icon [img]="LockIcon" [size]="14" [strokeWidth]="1.6" aria-hidden="true" />
+          <span>{{ 'commissions.upload.privacyNote' | transloco }}</span>
+        </p>
+      </section>
+
+      <!-- Specifications & Withdraw Action -->
+      <div class="cmd-side-col">
+        <section class="cmd-card">
+          <div class="cmd-card__head">
+            <span class="gallery-eyebrow">{{ 'commissions.detail.specsEyebrow' | transloco }}</span>
+            <h2 class="cmd-card__title font-display">
+              {{ 'commissions.detail.specsTitle' | transloco }}
+            </h2>
+          </div>
+
+          <dl class="cmd-specs">
+            <div class="cmd-specs__row">
+              <dt>{{ 'commissions.new.mediumLabel' | transloco }}</dt>
+              <dd>{{ language.isRtl() ? current.mediumNameAr : current.mediumNameEn }}</dd>
+            </div>
+            <div class="cmd-specs__row">
+              <dt>{{ 'commissions.detail.dimensionsLabel' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.widthCm }} × {{ current.heightCm }} cm</bdi>
+              </dd>
+            </div>
+            <div class="cmd-specs__row">
+              <dt>{{ 'commissions.new.framingLabel' | transloco }}</dt>
+              <dd>
+                {{
+                  current.wantsFrame
+                    ? ('commissions.framing.framed' | transloco)
+                    : ('commissions.framing.unframed' | transloco)
+                }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (current.notes) {
+            <div class="cmd-notes">
+              <span class="cmd-notes__label">{{ 'commissions.new.notesLabel' | transloco }}</span>
+              <p class="cmd-notes__text">{{ current.notes }}</p>
+            </div>
+          }
+        </section>
+
+        @if (canWithdraw()) {
+          <section class="cmd-card cmd-card--withdraw">
+            <h2 class="cmd-withdraw__title">
+              {{ 'commissions.withdraw.sectionTitle' | transloco }}
+            </h2>
+            <p class="cmd-withdraw__desc">{{ 'commissions.withdraw.sectionDesc' | transloco }}</p>
+            <ui-button
+              variant="danger"
+              size="sm"
+              [loading]="store.withdrawing()"
+              (pressed)="onWithdrawRequest()"
+            >
+              <lucide-icon
+                [img]="WithdrawIcon"
+                [size]="14"
+                [strokeWidth]="1.6"
+                aria-hidden="true"
+              />
+              <span>{{ 'commissions.withdraw.button' | transloco }}</span>
+            </ui-button>
+          </section>
+        }
+      </div>
+    </div>
+
+    <app-approve-quote-modal
+      [(open)]="approveModalOpen"
+      [quote]="quoteToApprove()"
+      [submitting]="store.approving()"
+      (approved)="onApproveConfirmed($event)"
+    />
+  }
+</section>

@@ -1,0 +1,495 @@
+<section class="aod-page" [attr.aria-label]="'admin.orders.detail.pageAria' | transloco">
+  <a class="aod-back-link" [routerLink]="language.link('admin', 'orders')">
+    <lucide-icon [img]="BackIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+    <span>{{ 'admin.orders.detail.backToList' | transloco }}</span>
+  </a>
+
+  @if (store.loadingDetail() && !store.selectedOrder()) {
+    <div class="aod-skeleton-grid" aria-busy="true">
+      <div class="aod-card">
+        <ui-skeleton variant="text" width="35%" height="2rem" />
+        <ui-skeleton variant="text" width="60%" />
+      </div>
+      <div class="aod-card">
+        <ui-skeleton variant="rect" height="10rem" />
+      </div>
+    </div>
+  } @else if (store.detailNotFound()) {
+    <ui-empty-state
+      [eyebrow]="'admin.orders.detail.notFoundEyebrow' | transloco"
+      [title]="'admin.orders.detail.notFoundTitle' | transloco"
+      [description]="'admin.orders.detail.notFoundDesc' | transloco"
+    >
+      <a class="aod-back-btn" [routerLink]="language.link('admin', 'orders')">
+        {{ 'admin.orders.detail.backToList' | transloco }}
+      </a>
+    </ui-empty-state>
+  } @else if (store.detailError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.orders.detail.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else if (store.selectedOrder(); as order) {
+    <!-- Header Bar -->
+    <header class="aod-header">
+      <div class="aod-header__meta">
+        <p class="gallery-eyebrow">{{ 'admin.orders.detail.eyebrow' | transloco }}</p>
+        <div class="aod-header__row">
+          <h1 class="aod-title font-display tabular-nums">
+            <bdi dir="ltr">{{ order.orderNumber }}</bdi>
+          </h1>
+          <ui-badge [variant]="statusVariant(order.status)" size="md" [dot]="true">
+            {{ statusKey(order.status) | transloco }}
+          </ui-badge>
+          <ui-badge
+            [variant]="
+              order.paymentStatus === PaymentStatus.RefundPending
+                ? 'danger'
+                : payVariant(order.paymentStatus)
+            "
+            size="md"
+          >
+            {{ payKey(order.paymentStatus) | transloco }}
+          </ui-badge>
+          <ui-badge variant="neutral" size="sm">
+            {{ typeKey(order.type) | transloco }}
+          </ui-badge>
+        </div>
+        <p class="aod-submeta">
+          <bdi dir="ltr">{{ order.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+          <span>·</span>
+          <span>
+            {{
+              (order.paymentMethod === PaymentMethod.Cod
+                ? 'admin.orders.list.methodCod'
+                : 'admin.orders.list.methodOnline'
+              ) | transloco
+            }}
+          </span>
+        </p>
+      </div>
+
+      <div class="aod-header__actions">
+        <ui-button
+          variant="secondary"
+          size="sm"
+          [loading]="store.downloadingInvoiceLang() === 'en'"
+          [disabled]="store.downloadingInvoiceLang() !== null"
+          (pressed)="downloadInvoice('en')"
+        >
+          <lucide-icon uiButtonStart [img]="DownloadIcon" [size]="14" aria-hidden="true" />
+          {{ 'admin.orders.detail.invoiceEn' | transloco }}
+        </ui-button>
+        <ui-button
+          variant="secondary"
+          size="sm"
+          [loading]="store.downloadingInvoiceLang() === 'ar'"
+          [disabled]="store.downloadingInvoiceLang() !== null"
+          (pressed)="downloadInvoice('ar')"
+        >
+          <lucide-icon uiButtonStart [img]="DownloadIcon" [size]="14" aria-hidden="true" />
+          {{ 'admin.orders.detail.invoiceAr' | transloco }}
+        </ui-button>
+      </div>
+    </header>
+
+    <!-- Prominent Refund Pending Callout (SRS Section 4.2) -->
+    @if (canRecordRefund()) {
+      <section class="aod-callout aod-callout--danger" role="alert">
+        <div class="aod-callout__copy">
+          <p class="gallery-eyebrow aod-eyebrow--danger">
+            {{ 'admin.orders.detail.refundAlertEyebrow' | transloco }}
+          </p>
+          <h2 class="aod-callout__title font-display">
+            {{ 'admin.orders.detail.refundAlertTitle' | transloco }}
+          </h2>
+          <p class="aod-callout__desc">{{ 'admin.orders.detail.refundAlertDesc' | transloco }}</p>
+        </div>
+
+        <ui-button variant="danger" size="md" (pressed)="refundModalOpen.set(true)">
+          <lucide-icon uiButtonStart [img]="RefundIcon" [size]="15" aria-hidden="true" />
+          {{ 'admin.orders.detail.recordRefundCta' | transloco }}
+        </ui-button>
+      </section>
+    }
+
+    <!-- State-Machine-Guarded Fulfilment Action Bar (SRS Section 4.1) -->
+    <section class="aod-card aod-workflow">
+      <div class="aod-workflow__head">
+        <div>
+          <p class="gallery-eyebrow">{{ 'admin.orders.detail.workflowEyebrow' | transloco }}</p>
+          <h2 class="aod-card-title font-display">
+            {{ 'admin.orders.detail.workflowTitle' | transloco }}
+          </h2>
+        </div>
+
+        @if (canCancel()) {
+          <ui-button variant="danger" size="sm" (pressed)="cancelModalOpen.set(true)">
+            <lucide-icon uiButtonStart [img]="CancelIcon" [size]="14" aria-hidden="true" />
+            {{ 'admin.orders.detail.cancelOrderCta' | transloco }}
+          </ui-button>
+        }
+      </div>
+
+      <!-- Visual 6-step pipeline -->
+      <ol class="aod-steps" [attr.aria-label]="'admin.orders.detail.workflowEyebrow' | transloco">
+        @for (step of timelineSteps; track step) {
+          <li
+            class="aod-step"
+            [class.aod-step--done]="order.status !== OrderStatus.Cancelled && order.status > step"
+            [class.aod-step--current]="order.status === step"
+          >
+            <span class="aod-step__dot" aria-hidden="true"></span>
+            <span class="aod-step__label">{{ statusKey(step) | transloco }}</span>
+          </li>
+        }
+      </ol>
+
+      @if (nextStep(); as step) {
+        <div class="aod-action-panel">
+          @if (step.disabledReasonKey; as reasonKey) {
+            <div class="aod-notice aod-notice--warning" role="status">
+              <lucide-icon [img]="AlertIcon" [size]="16" aria-hidden="true" />
+              <p>{{ reasonKey | transloco }}</p>
+            </div>
+          }
+
+          @if (step.reminderKey; as reminderKey) {
+            <div class="aod-notice aod-notice--info" role="status">
+              <lucide-icon [img]="CheckIcon" [size]="16" aria-hidden="true" />
+              <p>{{ reminderKey | transloco }}</p>
+            </div>
+          }
+
+          <div class="aod-action-controls">
+            <ui-field class="aod-note-field" [label]="'admin.orders.detail.noteLabel' | transloco">
+              <ui-input
+                type="text"
+                [maxlength]="1000"
+                [disabled]="!step.enabled || store.advancing()"
+                [placeholder]="'admin.orders.detail.notePlaceholder' | transloco"
+                [value]="transitionNote()"
+                (valueChange)="transitionNote.set($event)"
+              />
+            </ui-field>
+
+            <ui-button
+              variant="primary"
+              size="md"
+              [disabled]="!step.enabled"
+              [loading]="store.advancing()"
+              (pressed)="advanceStatus()"
+            >
+              {{ step.actionLabelKey | transloco }}
+            </ui-button>
+          </div>
+        </div>
+      } @else {
+        <p class="aod-final-note">
+          {{
+            (order.status === OrderStatus.Delivered
+              ? 'admin.orders.detail.finalDeliveredNote'
+              : 'admin.orders.detail.finalCancelledNote'
+            ) | transloco
+          }}
+        </p>
+
+        @if (order.status === OrderStatus.Cancelled && cancelReasonLabelKey(); as crKey) {
+          <p class="aod-cancel-reason">
+            <strong>{{ 'admin.orders.detail.cancelSummaryTitle' | transloco }}:</strong>
+            {{ crKey | transloco }}
+          </p>
+        }
+      }
+    </section>
+
+    <!-- Main 2-Column Content Grid -->
+    <div class="aod-grid">
+      <div class="aod-col-main">
+        <!-- Itemized Order Lines -->
+        <section class="aod-card">
+          <h2 class="aod-card-title font-display">
+            {{ 'admin.orders.detail.itemsTitle' | transloco }}
+          </h2>
+
+          <div class="aod-table-scroll">
+            <table class="aod-mini-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'admin.orders.detail.colItem' | transloco }}</th>
+                  <th scope="col">{{ 'admin.orders.detail.colSpecs' | transloco }}</th>
+                  <th scope="col">{{ 'admin.orders.detail.colQty' | transloco }}</th>
+                  <th scope="col">{{ 'admin.orders.detail.colUnit' | transloco }}</th>
+                  <th scope="col">{{ 'admin.orders.detail.colLineTotal' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of order.items; track item.id) {
+                  <tr>
+                    <td>
+                      <div class="aod-item-cell">
+                        @if (item.imageUrl) {
+                          <img
+                            class="aod-item-thumb no-rtl-flip"
+                            [src]="item.imageUrl"
+                            [alt]="language.isRtl() ? item.titleAr : item.titleEn"
+                            loading="lazy"
+                          />
+                        }
+                        <div>
+                          <p class="aod-item-title">
+                            {{ language.isRtl() ? item.titleAr : item.titleEn }}
+                          </p>
+                          <p class="aod-item-sub">
+                            {{ language.isRtl() ? item.mediumAr : item.mediumEn }}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="aod-nowrap">
+                      <bdi dir="ltr">{{ item.widthCm }} × {{ item.heightCm }} cm</bdi>
+                      <div class="aod-item-sub">
+                        {{
+                          (item.isFramed
+                            ? 'commissions.framing.framed'
+                            : 'commissions.framing.unframed'
+                          ) | transloco
+                        }}
+                      </div>
+                    </td>
+                    <td class="tabular-nums">
+                      <bdi dir="ltr">{{ item.quantity }}</bdi>
+                    </td>
+                    <td class="aod-nowrap tabular-nums">
+                      <bdi dir="ltr">{{ item.unitPrice | money }}</bdi>
+                      @if (item.framingSurcharge > 0) {
+                        <div class="aod-item-sub">
+                          {{ 'admin.orders.detail.framingSurchargeLabel' | transloco }}
+                          <bdi dir="ltr">{{ item.framingSurcharge | money }}</bdi>
+                        </div>
+                      }
+                    </td>
+                    <td class="aod-nowrap tabular-nums">
+                      <strong
+                        ><bdi dir="ltr">{{ item.lineTotal | money }}</bdi></strong
+                      >
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Payment Transactions -->
+        <section class="aod-card">
+          <h2 class="aod-card-title font-display">
+            {{ 'admin.orders.detail.paymentsTitle' | transloco }}
+          </h2>
+
+          @if (!order.payments || order.payments.length === 0) {
+            <p class="aod-muted">{{ 'admin.orders.detail.paymentsEmpty' | transloco }}</p>
+          } @else {
+            <div class="aod-table-scroll">
+              <table class="aod-mini-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'admin.orders.detail.colTxPurpose' | transloco }}</th>
+                    <th scope="col">{{ 'admin.orders.detail.colTxStatus' | transloco }}</th>
+                    <th scope="col">{{ 'admin.orders.detail.colTxAmount' | transloco }}</th>
+                    <th scope="col">{{ 'admin.orders.detail.colTxMerchantRef' | transloco }}</th>
+                    <th scope="col">{{ 'admin.orders.detail.colTxGatewayId' | transloco }}</th>
+                    <th scope="col">{{ 'admin.orders.detail.colTxDate' | transloco }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (tx of order.payments; track tx.id) {
+                    <tr>
+                      <td>{{ purposeKey(tx.purpose) | transloco }}</td>
+                      <td>
+                        <ui-badge [variant]="txStatusVariant(tx.status)" size="sm">
+                          {{ txStatusKey(tx.status) | transloco }}
+                        </ui-badge>
+                      </td>
+                      <td class="aod-nowrap tabular-nums">
+                        <strong
+                          ><bdi dir="ltr">{{ tx.amount | money }}</bdi></strong
+                        >
+                      </td>
+                      <td class="aod-mono">
+                        <bdi dir="ltr">{{ tx.merchantReference }}</bdi>
+                      </td>
+                      <td class="aod-mono">
+                        <bdi dir="ltr">{{ tx.gatewayTransactionId || '—' }}</bdi>
+                      </td>
+                      <td class="aod-nowrap aod-muted tabular-nums">
+                        <bdi dir="ltr">{{ tx.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <!-- Status Audit Timeline -->
+        <section class="aod-card">
+          <h2 class="aod-card-title font-display">
+            {{ 'admin.orders.detail.timelineTitle' | transloco }}
+          </h2>
+
+          <ol class="aod-history">
+            @for (entry of order.statusHistory; track entry.id) {
+              <li class="aod-history__item">
+                <div class="aod-history__head">
+                  <div class="aod-history__badges">
+                    @if (entry.fromStatus !== null) {
+                      <ui-badge variant="neutral" size="sm">
+                        {{ statusKey(entry.fromStatus) | transloco }}
+                      </ui-badge>
+                      <span aria-hidden="true">→</span>
+                    }
+                    <ui-badge [variant]="statusVariant(entry.toStatus)" size="sm">
+                      {{ statusKey(entry.toStatus) | transloco }}
+                    </ui-badge>
+                  </div>
+                  <time class="aod-muted tabular-nums">
+                    <bdi dir="ltr">{{ entry.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+                  </time>
+                </div>
+                <p class="aod-history__note">{{ entry.note }}</p>
+                <p class="aod-history__actor">
+                  @if (entry.actorId) {
+                    {{ 'admin.orders.detail.actorStaffOrCustomer' | transloco }} ·
+                    <bdi dir="ltr">{{ entry.actorId }}</bdi>
+                  } @else {
+                    {{ 'admin.orders.detail.actorSystem' | transloco }}
+                  }
+                </p>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <aside class="aod-col-side">
+        <!-- Collector & Delivery Snapshot -->
+        <section class="aod-card">
+          <h2 class="aod-card-title font-display">
+            {{ 'admin.orders.detail.customerCardTitle' | transloco }}
+          </h2>
+
+          <dl class="aod-dl">
+            <div class="aod-dl__row">
+              <dt>{{ 'admin.orders.detail.customerName' | transloco }}</dt>
+              <dd>{{ order.customerName }}</dd>
+            </div>
+            <div class="aod-dl__row">
+              <dt>{{ 'admin.orders.detail.customerPhone' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ order.phone }}</bdi>
+              </dd>
+            </div>
+            <div class="aod-dl__row">
+              <dt>{{ 'admin.orders.detail.governorate' | transloco }}</dt>
+              <dd>{{ language.isRtl() ? order.governorateNameAr : order.governorateNameEn }}</dd>
+            </div>
+            <div class="aod-dl__row">
+              <dt>{{ 'admin.orders.detail.address' | transloco }}</dt>
+              <dd>{{ order.addressText }}</dd>
+            </div>
+            <div class="aod-dl__row">
+              <dt>{{ 'admin.orders.detail.orderLanguage' | transloco }}</dt>
+              <dd>
+                <bdi dir="ltr">{{ order.language.toUpperCase() }}</bdi>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Financial Summary -->
+        <section class="aod-card">
+          <h2 class="aod-card-title font-display">
+            {{ 'admin.orders.detail.financialTitle' | transloco }}
+          </h2>
+
+          <dl class="aod-finance">
+            <div class="aod-finance__row">
+              <dt>{{ 'admin.orders.detail.subtotal' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ order.subtotal | money }}</bdi>
+              </dd>
+            </div>
+
+            @if (order.discountAmount > 0) {
+              <div class="aod-finance__row aod-finance__row--discount">
+                <dt>
+                  {{ 'admin.orders.detail.discount' | transloco }}
+                  @if (order.promoCodeText) {
+                    (<bdi dir="ltr">{{ order.promoCodeText }}</bdi
+                    >)
+                  }
+                </dt>
+                <dd class="tabular-nums">
+                  −<bdi dir="ltr">{{ order.discountAmount | money }}</bdi>
+                </dd>
+              </div>
+            }
+
+            <div class="aod-finance__row">
+              <dt>{{ 'admin.orders.detail.shipping' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ order.shippingFee | money }}</bdi>
+              </dd>
+            </div>
+
+            <div class="aod-finance__row aod-finance__row--total">
+              <dt>{{ 'admin.orders.detail.total' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ order.total | money }}</bdi>
+              </dd>
+            </div>
+
+            @if (order.depositAmount !== null && order.depositAmount > 0) {
+              <div class="aod-finance__row">
+                <dt>{{ 'admin.orders.detail.deposit' | transloco }}</dt>
+                <dd class="tabular-nums">
+                  <bdi dir="ltr">{{ order.depositAmount | money }}</bdi>
+                </dd>
+              </div>
+            }
+
+            <div class="aod-finance__row">
+              <dt>{{ 'admin.orders.detail.amountPaid' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ order.amountPaid | money }}</bdi>
+              </dd>
+            </div>
+
+            <div class="aod-finance__row aod-finance__row--balance">
+              <dt>{{ 'admin.orders.detail.balanceDue' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ order.balanceDue | money }}</bdi>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Cancel & Refund Modals -->
+    <app-admin-cancel-order-modal
+      [open]="cancelModalOpen()"
+      [order]="order"
+      (openChange)="cancelModalOpen.set($event)"
+    />
+
+    <app-admin-refund-modal
+      [open]="refundModalOpen()"
+      [order]="order"
+      (openChange)="refundModalOpen.set($event)"
+    />
+  }
+</section>

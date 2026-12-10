@@ -1,0 +1,122 @@
+<article
+  class="art-card"
+  [class.art-card--dark]="surface() === 'dark'"
+  [class.art-card--sold]="artwork().isSoldOriginal"
+>
+  <a
+    class="art-card__frame-link"
+    [routerLink]="language.link('artworks', artwork().slug)"
+    [attr.aria-label]="artwork().title"
+  >
+    <!-- Museum Passe-Partout & Frame -->
+    <div class="art-card__matte">
+      @if (indexLabel(); as idx) {
+        <span class="art-card__index tabular-nums" aria-hidden="true">{{ idx }}</span>
+      }
+
+      <!-- Exhibition Status Badge -->
+      <div class="art-card__status-row">
+        @if (artwork().isSoldOriginal) {
+          <span class="art-card__status art-card__status--sold">
+            <span class="art-card__dot" aria-hidden="true"></span>
+            {{ 'catalog.card.sold' | transloco }}
+          </span>
+        } @else if (isReserved()) {
+          <span class="art-card__status art-card__status--reserved">
+            <span class="art-card__dot" aria-hidden="true"></span>
+            {{ 'catalog.card.reserved' | transloco }}
+          </span>
+        } @else {
+          <span class="art-card__edition">
+            {{
+              isMultiCopy()
+                ? ('catalog.card.multiCopy' | transloco)
+                : ('catalog.card.original' | transloco)
+            }}
+          </span>
+        }
+      </div>
+
+      <!-- Clipped Canvas Window -->
+      <div class="art-card__canvas" [style.aspect-ratio]="frameAspectRatio()">
+        @if (hasValidImage()) {
+          <img
+            class="art-card__img no-rtl-flip"
+            appWatermarkProtect
+            [src]="imageSrc()!"
+            [alt]="imageAlt()"
+            loading="lazy"
+            decoding="async"
+            (error)="onImageError()"
+          />
+        } @else {
+          <!-- Museum-Grade Linen Canvas Fallback (Zero Broken Images) -->
+          <div class="art-card__linen-fallback no-rtl-flip" aria-hidden="true">
+            <div class="art-card__linen-inner">
+              <img
+                [src]="fallbackLogoSrc()"
+                alt=""
+                width="96"
+                height="75"
+                class="art-card__linen-mark no-rtl-flip"
+                draggable="false"
+              />
+              <span class="art-card__linen-title font-display">{{ artwork().title }}</span>
+              <span class="art-card__linen-dims tabular-nums">
+                <bdi appBdi>{{ dimensionsText() }}</bdi>
+              </span>
+              <span class="art-card__linen-note">{{ 'catalog.card.noImageNote' | transloco }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </a>
+
+  <!-- Museum Placard -->
+  <div class="art-card__placard">
+    <div class="art-card__placard-top">
+      @if (artwork().categoryName) {
+        <span class="art-card__category">{{ artwork().categoryName }}</span>
+      }
+      <span class="art-card__framing">{{ framingLabelKey() | transloco }}</span>
+    </div>
+
+    <h3 class="art-card__title font-display">
+      <a class="art-card__title-link" [routerLink]="language.link('artworks', artwork().slug)">
+        {{ artwork().title }}
+      </a>
+    </h3>
+
+    <p class="art-card__specs">
+      @if (artwork().mediumName) {
+        <span>{{ artwork().mediumName }}</span>
+        <span class="art-card__sep" aria-hidden="true">·</span>
+      }
+      <bdi appBdi class="tabular-nums">{{ dimensionsText() }}</bdi>
+    </p>
+
+    <div class="art-card__footer">
+      <div class="art-card__price tabular-nums">
+        @if (isMultiCopy()) {
+          {{ 'catalog.card.fromPrice' | transloco: { price: (artwork().basePrice | money) } }}
+        } @else {
+          {{ artwork().basePrice | money }}
+        }
+      </div>
+
+      @if (artwork().isSoldOriginal) {
+        <a
+          class="art-card__similar-link"
+          [routerLink]="language.link('commission', 'new')"
+          [queryParams]="{ referenceArtwork: artwork().slug }"
+        >
+          <span>{{ 'catalog.card.requestSimilar' | transloco }}</span>
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="ArrowIcon" [size]="14" [strokeWidth]="1.6" />
+          </span>
+        </a>
+      }
+    </div>
+  </div>
+</article>

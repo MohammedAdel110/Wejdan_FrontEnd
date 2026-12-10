@@ -1,0 +1,135 @@
+<section class="acl-page" [attr.aria-label]="'admin.commissions.list.pageAria' | transloco">
+  <header class="acl-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.commissions.list.eyebrow' | transloco }}</p>
+      <h1 class="acl-title font-display">{{ 'admin.commissions.list.title' | transloco }}</h1>
+      <p class="acl-subtitle">{{ 'admin.commissions.list.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="acl-filter-box">
+      <ui-select
+        [ariaLabel]="'admin.commissions.list.colStatus' | transloco"
+        [options]="statusOptions()"
+        [value]="selectedStatus()"
+        (valueChange)="onStatusChange($event)"
+      />
+    </div>
+  </header>
+
+  @if (store.listError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.commissions.list.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loadingList()"
+      [empty]="store.isListEmpty()"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="6"
+      [skeletonCols]="7"
+      [caption]="'admin.commissions.list.tableCaption' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'admin.commissions.list.colCustomer' | transloco }}</th>
+        <th scope="col">{{ 'admin.commissions.list.colSpecs' | transloco }}</th>
+        <th scope="col">{{ 'admin.commissions.list.colFraming' | transloco }}</th>
+        <th scope="col">{{ 'admin.commissions.list.colLatestQuote' | transloco }}</th>
+        <th scope="col">{{ 'admin.commissions.list.colStatus' | transloco }}</th>
+        <th scope="col">{{ 'admin.commissions.list.colDate' | transloco }}</th>
+        <th scope="col">{{ 'admin.commissions.list.colAction' | transloco }}</th>
+      </tr>
+
+      <ng-container uiTableBody>
+        @for (item of store.commissions(); track item.id) {
+          <tr>
+            <td>
+              <div class="acl-customer">
+                <span class="acl-customer__name">{{ item.customerName }}</span>
+                <span class="acl-customer__phone tabular-nums">
+                  <bdi dir="ltr">{{ item.customerPhone }}</bdi>
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <div class="acl-specs">
+                <span class="acl-specs__dims tabular-nums">
+                  <bdi dir="ltr">{{ item.widthCm }} × {{ item.heightCm }} cm</bdi>
+                </span>
+                <span class="acl-specs__medium">
+                  {{ language.isRtl() ? item.mediumNameAr : item.mediumNameEn }}
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <ui-badge variant="neutral" size="sm">
+                {{
+                  (item.wantsFrame ? 'commissions.framing.framed' : 'commissions.framing.unframed')
+                    | transloco
+                }}
+              </ui-badge>
+            </td>
+
+            <td class="acl-nowrap tabular-nums">
+              @if (item.latestQuote; as quote) {
+                <div class="acl-quote-cell">
+                  <strong
+                    ><bdi dir="ltr">{{ quote.totalPrice | money }}</bdi></strong
+                  >
+                  <span class="acl-muted">
+                    {{ 'commissions.quote.versionShort' | transloco: { version: quote.version } }}
+                  </span>
+                </div>
+              } @else {
+                <span class="acl-muted">{{ 'admin.commissions.list.noQuoteYet' | transloco }}</span>
+              }
+            </td>
+
+            <td>
+              <ui-badge [variant]="statusVariant(item.status)" size="sm" [dot]="true">
+                {{ statusKey(item.status) | transloco }}
+              </ui-badge>
+            </td>
+
+            <td class="acl-nowrap acl-muted tabular-nums">
+              <bdi dir="ltr">{{ item.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+            </td>
+
+            <td>
+              <a
+                class="acl-review-link"
+                [routerLink]="language.link('admin', 'commissions', item.id)"
+              >
+                {{ 'admin.commissions.list.inspect' | transloco }}
+              </a>
+            </td>
+          </tr>
+        }
+      </ng-container>
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [compact]="true"
+          [title]="'admin.commissions.list.emptyTitle' | transloco"
+          [description]="'admin.commissions.list.emptyDesc' | transloco"
+        />
+      </div>
+
+      @if (store.totalCount() > 0) {
+        <ui-pagination
+          uiTableFooter
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 20, 50]"
+          [disabled]="store.loadingList()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      }
+    </ui-table>
+  }
+</section>

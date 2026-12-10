@@ -1,0 +1,226 @@
+.au-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 82rem;
+}
+
+.au-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.au-header__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.au-header__eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.au-header__eyebrow-row .gallery-eyebrow {
+  margin: 0;
+}
+
+.au-readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-block: 0.125rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--sand-strong);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.au-header__title {
+  margin: 0;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.au-header__subtitle {
+  margin: 0;
+  max-inline-size: 46rem;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.au-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.au-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.au-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.au-nowrap {
+  white-space: nowrap;
+}
+
+.au-actor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.au-actor__role {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.au-entity-type {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.au-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  word-break: break-all;
+}
+
+.au-copy-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.au-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.au-copy-btn:hover {
+  color: var(--ink);
+  border-color: var(--sand-strong);
+}
+
+.au-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.au-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.au-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.au-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.au-meta-item dt {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+:host-context(html[lang='ar']) .au-meta-item dt {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.75rem;
+}
+
+.au-meta-item dd {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.au-reason-box,
+.au-json-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.au-reason-box__label,
+.au-json-box__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.au-reason-box__text {
+  margin: 0;
+  padding: var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.au-json-pre {
+  margin: 0;
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-block-size: 20rem;
+  text-align: start;
+}

@@ -1,0 +1,281 @@
+<section class="nc-shell" [attr.aria-label]="'commissions.new.pageAria' | transloco">
+  <span class="sr-only" role="status" aria-live="polite">{{ liveAnnouncement() }}</span>
+
+  <div class="gallery-container nc-container">
+    <header class="nc-header">
+      <p class="gallery-eyebrow">{{ 'commissions.new.eyebrow' | transloco }}</p>
+      <h1 class="nc-title font-display">{{ 'commissions.new.title' | transloco }}</h1>
+      <p class="nc-subtitle">{{ 'commissions.new.subtitle' | transloco }}</p>
+    </header>
+
+    <!-- BR-35 Sold-Original Inspiration Banner -->
+    @if (inspiredArtwork(); as inspired) {
+      <aside
+        class="nc-inspired"
+        [attr.aria-label]="'commissions.new.inspiredBannerAria' | transloco"
+      >
+        @if (inspired.media[0]?.thumbUrl; as thumb) {
+          <img
+            class="nc-inspired__thumb no-rtl-flip"
+            [src]="thumb"
+            [alt]="inspired.title"
+            loading="lazy"
+          />
+        }
+        <div class="nc-inspired__copy">
+          <span class="nc-inspired__eyebrow">
+            <lucide-icon [img]="SparklesIcon" [size]="14" [strokeWidth]="1.6" aria-hidden="true" />
+            <span>{{ 'commissions.new.inspiredByLabel' | transloco }}</span>
+          </span>
+          <p class="nc-inspired__title font-display">{{ inspired.title }}</p>
+          <p class="nc-inspired__meta">
+            <span>{{ inspired.mediumName }}</span>
+            <span aria-hidden="true">·</span>
+            <span class="tabular-nums">
+              <bdi appBdi>{{ inspired.widthCm }} × {{ inspired.heightCm }} cm</bdi>
+            </span>
+          </p>
+        </div>
+      </aside>
+    }
+
+    <form class="nc-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <!-- Section 1: Private Reference Image -->
+      <section class="nc-card">
+        <div class="nc-card__head">
+          <span class="gallery-eyebrow">{{ 'commissions.new.step1Eyebrow' | transloco }}</span>
+          <h2 class="nc-card__title font-display">
+            {{ 'commissions.new.step1Title' | transloco }}
+          </h2>
+          <p class="nc-card__desc">{{ 'commissions.new.step1Desc' | transloco }}</p>
+        </div>
+
+        <app-reference-image-dropzone
+          [uploading]="store.submitting()"
+          [progress]="store.uploadProgress()"
+          (fileSelected)="onImageSelected($event)"
+        />
+
+        @if (imageRequiredError()) {
+          <p class="nc-field-error" role="alert">
+            {{ 'errors.IMAGE_EMPTY' | transloco }}
+          </p>
+        }
+      </section>
+
+      <!-- Section 2: Dimensions -->
+      <section class="nc-card">
+        <div class="nc-card__head">
+          <span class="gallery-eyebrow">{{ 'commissions.new.step2Eyebrow' | transloco }}</span>
+          <h2 class="nc-card__title font-display">
+            {{ 'commissions.new.step2Title' | transloco }}
+          </h2>
+          <p class="nc-card__desc">{{ 'commissions.new.step2Desc' | transloco }}</p>
+        </div>
+
+        <div
+          class="nc-presets"
+          role="group"
+          [attr.aria-label]="'commissions.new.presetsAria' | transloco"
+        >
+          @for (preset of presets; track preset.id) {
+            <button
+              type="button"
+              class="nc-preset-chip tabular-nums"
+              [class.is-active]="sizeMode() === 'preset' && activePresetId() === preset.id"
+              [attr.aria-pressed]="sizeMode() === 'preset' && activePresetId() === preset.id"
+              (click)="selectPreset(preset)"
+            >
+              <bdi appBdi>{{ preset.widthCm }} × {{ preset.heightCm }} cm</bdi>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="nc-preset-chip"
+            [class.is-active]="sizeMode() === 'custom'"
+            [attr.aria-pressed]="sizeMode() === 'custom'"
+            (click)="enableCustomSize()"
+          >
+            <lucide-icon [img]="RulerIcon" [size]="14" [strokeWidth]="1.6" aria-hidden="true" />
+            <span>{{ 'commissions.new.customSize' | transloco }}</span>
+          </button>
+        </div>
+
+        <div class="nc-dim-grid">
+          <div class="nc-dim-field">
+            <label for="comm-width-cm" class="nc-label">
+              {{ 'commissions.new.widthLabel' | transloco }}
+            </label>
+            <div class="nc-unit-input">
+              <input
+                id="comm-width-cm"
+                type="number"
+                inputmode="decimal"
+                class="nc-number-input tabular-nums"
+                dir="ltr"
+                [min]="limits.minDimensionCm"
+                [max]="limits.maxDimensionCm"
+                step="1"
+                formControlName="widthCm"
+                (focus)="enableCustomSize()"
+              />
+              <span class="nc-unit-suffix"><bdi appBdi>cm</bdi></span>
+            </div>
+            @if (form.controls.widthCm.touched && form.controls.widthCm.invalid) {
+              <p class="nc-field-error" role="alert">
+                {{
+                  'commissions.new.dimensionBoundsError'
+                    | transloco: { min: limits.minDimensionCm, max: limits.maxDimensionCm }
+                }}
+              </p>
+            }
+          </div>
+
+          <div class="nc-dim-field">
+            <label for="comm-height-cm" class="nc-label">
+              {{ 'commissions.new.heightLabel' | transloco }}
+            </label>
+            <div class="nc-unit-input">
+              <input
+                id="comm-height-cm"
+                type="number"
+                inputmode="decimal"
+                class="nc-number-input tabular-nums"
+                dir="ltr"
+                [min]="limits.minDimensionCm"
+                [max]="limits.maxDimensionCm"
+                step="1"
+                formControlName="heightCm"
+                (focus)="enableCustomSize()"
+              />
+              <span class="nc-unit-suffix"><bdi appBdi>cm</bdi></span>
+            </div>
+            @if (form.controls.heightCm.touched && form.controls.heightCm.invalid) {
+              <p class="nc-field-error" role="alert">
+                {{
+                  'commissions.new.dimensionBoundsError'
+                    | transloco: { min: limits.minDimensionCm, max: limits.maxDimensionCm }
+                }}
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Medium, Framing & Atelier Notes -->
+      <section class="nc-card">
+        <div class="nc-card__head">
+          <span class="gallery-eyebrow">{{ 'commissions.new.step3Eyebrow' | transloco }}</span>
+          <h2 class="nc-card__title font-display">
+            {{ 'commissions.new.step3Title' | transloco }}
+          </h2>
+        </div>
+
+        <div class="nc-details-grid">
+          <div>
+            @if (loadingMediums()) {
+              <ui-skeleton variant="rect" width="100%" height="2.75rem" />
+            } @else {
+              <ui-field
+                [label]="'commissions.new.mediumLabel' | transloco"
+                [required]="true"
+                [error]="
+                  form.controls.mediumId.touched && form.controls.mediumId.invalid
+                    ? ('commissions.new.mediumRequired' | transloco)
+                    : ''
+                "
+              >
+                <ui-select
+                  formControlName="mediumId"
+                  [options]="mediumOptions()"
+                  [placeholder]="'commissions.new.selectMedium' | transloco"
+                />
+              </ui-field>
+            }
+          </div>
+
+          <div class="nc-framing-field">
+            <span class="nc-label">{{ 'commissions.new.framingLabel' | transloco }}</span>
+            <div class="nc-framing-toggle" role="radiogroup">
+              <button
+                type="button"
+                role="radio"
+                class="nc-toggle-btn"
+                [class.is-active]="!form.controls.wantsFrame.value"
+                [attr.aria-checked]="!form.controls.wantsFrame.value"
+                (click)="setFraming(false)"
+              >
+                {{ 'commissions.framing.unframed' | transloco }}
+              </button>
+              <button
+                type="button"
+                role="radio"
+                class="nc-toggle-btn"
+                [class.is-active]="form.controls.wantsFrame.value"
+                [attr.aria-checked]="form.controls.wantsFrame.value"
+                (click)="setFraming(true)"
+              >
+                <lucide-icon [img]="FrameIcon" [size]="14" [strokeWidth]="1.6" aria-hidden="true" />
+                <span>{{ 'commissions.framing.framed' | transloco }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="nc-notes-field">
+          <div class="nc-notes-head">
+            <label for="comm-notes" class="nc-label">
+              {{ 'commissions.new.notesLabel' | transloco }}
+            </label>
+            <span
+              class="nc-counter tabular-nums"
+              [class.nc-counter--over]="notesLength() > limits.maxNotesLength"
+            >
+              <bdi appBdi>{{ notesLength() }} / {{ limits.maxNotesLength }}</bdi>
+            </span>
+          </div>
+          <textarea
+            id="comm-notes"
+            class="nc-textarea"
+            rows="4"
+            [maxlength]="limits.maxNotesLength"
+            formControlName="notes"
+            [placeholder]="'commissions.new.notesPlaceholder' | transloco"
+          ></textarea>
+        </div>
+      </section>
+
+      @if (submitError(); as errorMessage) {
+        <div class="nc-error-banner" role="alert">
+          <lucide-icon [img]="AlertIcon" [size]="18" [strokeWidth]="1.6" aria-hidden="true" />
+          <div class="nc-error-banner__body">
+            <p class="nc-error-banner__msg">{{ errorMessage }}</p>
+            @if (showLimitAction()) {
+              <a
+                class="nc-error-banner__link"
+                [routerLink]="language.link('account', 'commissions')"
+              >
+                <span>{{ 'commissions.new.manageOpenRequests' | transloco }}</span>
+                <lucide-icon
+                  [img]="ArrowIcon"
+                  [size]="14"
+                  class="icon-directional"
+                  aria-hidden="true"
+                />
+              </a>
+            }
+          </div>
+        </div>
+      }
+
+      <footer class="nc-submit-bar">
+        <p class="nc-submit-bar__note">{{ 'commissions.new.limitNote' | transloco }}</p>
+        <ui-button variant="primary" size="lg" type="submit" [loading]="store.submitting()">
+          <lucide-icon [img]="PaletteIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+          <span>{{ 'commissions.new.submitCta' | transloco }}</span>
+        </ui-button>
+      </footer>
+    </form>
+  </div>
+</section>

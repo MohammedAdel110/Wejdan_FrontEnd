@@ -1,0 +1,141 @@
+@if (open()) {
+  <div
+    class="zoom-lightbox"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'artwork.zoom.dialogAria' | transloco: { title: title() }"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <!-- Top Museum Control Bar -->
+    <header class="zoom-lightbox__bar">
+      <div class="zoom-lightbox__title-group">
+        <span class="zoom-lightbox__title font-display">{{ title() }}</span>
+        @if (media().length > 1) {
+          <span class="zoom-lightbox__slide-count tabular-nums">
+            <bdi appBdi>{{ activeIndex() + 1 }} / {{ media().length }}</bdi>
+          </span>
+        }
+      </div>
+
+      <div class="zoom-lightbox__controls">
+        <button
+          type="button"
+          class="zoom-lightbox__btn"
+          [disabled]="!canZoomOut()"
+          [attr.aria-label]="'artwork.zoom.zoomOut' | transloco"
+          (click)="zoomOut()"
+        >
+          <lucide-icon [img]="ZoomOutIcon" [size]="17" [strokeWidth]="1.6" aria-hidden="true" />
+        </button>
+
+        <span class="zoom-lightbox__level tabular-nums" aria-live="polite">
+          <bdi appBdi>{{ zoomPercentage() }}%</bdi>
+        </span>
+
+        <button
+          type="button"
+          class="zoom-lightbox__btn"
+          [disabled]="!canZoomIn()"
+          [attr.aria-label]="'artwork.zoom.zoomIn' | transloco"
+          (click)="zoomIn()"
+        >
+          <lucide-icon [img]="ZoomInIcon" [size]="17" [strokeWidth]="1.6" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          class="zoom-lightbox__btn zoom-lightbox__btn--text"
+          [disabled]="!canZoomOut()"
+          [attr.aria-label]="'artwork.zoom.resetAria' | transloco"
+          (click)="resetZoom()"
+        >
+          <lucide-icon [img]="ResetIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true" />
+          <span class="zoom-lightbox__reset-label">
+            <bdi appBdi>{{ 'artwork.zoom.reset' | transloco }}</bdi>
+          </span>
+        </button>
+
+        <span class="zoom-lightbox__sep" aria-hidden="true"></span>
+
+        <button
+          type="button"
+          class="zoom-lightbox__btn zoom-lightbox__btn--close"
+          [attr.aria-label]="'artwork.zoom.close' | transloco"
+          (click)="close()"
+        >
+          <lucide-icon [img]="CloseIcon" [size]="19" [strokeWidth]="1.6" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Pan & Zoom Canvas Stage -->
+    <div
+      #zoomStage
+      class="zoom-lightbox__stage"
+      [class.zoom-lightbox__stage--pannable]="canPan()"
+      [class.zoom-lightbox__stage--dragging]="isDragging()"
+      (wheel)="onWheel($event)"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"
+      (dblclick)="onDoubleClick()"
+    >
+      @if (imageLoading()) {
+        <div class="zoom-lightbox__loader" role="status" aria-live="polite">
+          <span class="zoom-lightbox__spinner" aria-hidden="true"></span>
+          <span>{{ 'artwork.zoom.loadingHighRes' | transloco }}</span>
+        </div>
+      }
+
+      @if (zoomImageSrc(); as src) {
+        @if (!imageError()) {
+          <img
+            #zoomImg
+            class="zoom-lightbox__img no-rtl-flip"
+            [class.zoom-lightbox__img--ready]="!imageLoading()"
+            [class.zoom-lightbox__img--dragging]="isDragging()"
+            appWatermarkProtect
+            [src]="src"
+            [alt]="activeMedia()?.alt || title()"
+            [style.transform]="imageTransform()"
+            (load)="onImageLoad()"
+            (error)="onImageError()"
+          />
+        } @else {
+          <p class="zoom-lightbox__error">{{ 'artwork.zoom.loadFailed' | transloco }}</p>
+        }
+      }
+
+      @if (media().length > 1) {
+        <button
+          type="button"
+          class="zoom-lightbox__side-nav zoom-lightbox__side-nav--prev"
+          [attr.aria-label]="'artwork.gallery.prevImage' | transloco"
+          (click)="stepSlide(-1); $event.stopPropagation()"
+        >
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="PrevIcon" [size]="22" [strokeWidth]="1.6" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="zoom-lightbox__side-nav zoom-lightbox__side-nav--next"
+          [attr.aria-label]="'artwork.gallery.nextImage' | transloco"
+          (click)="stepSlide(1); $event.stopPropagation()"
+        >
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="NextIcon" [size]="22" [strokeWidth]="1.6" />
+          </span>
+        </button>
+      }
+    </div>
+
+    <!-- Subtle Keyboard & Touch Hint Footer -->
+    <footer class="zoom-lightbox__footer">
+      <p class="zoom-lightbox__hint">{{ 'artwork.zoom.controlsHint' | transloco }}</p>
+    </footer>
+  </div>
+}

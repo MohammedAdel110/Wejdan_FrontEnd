@@ -1,0 +1,278 @@
+<section class="au-page" [attr.aria-label]="'super.audit.pageAria' | transloco">
+  <header class="au-header">
+    <div class="au-header__copy">
+      <div class="au-header__eyebrow-row">
+        <p class="gallery-eyebrow">{{ 'super.audit.eyebrow' | transloco }}</p>
+        <span class="au-readonly-pill">
+          <lucide-icon [img]="LockIcon" [size]="12" aria-hidden="true" />
+          <span>{{ 'super.audit.readOnlyBadge' | transloco }}</span>
+        </span>
+      </div>
+      <h1 class="au-header__title font-display">{{ 'super.audit.title' | transloco }}</h1>
+      <p class="au-header__subtitle">{{ 'super.audit.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="au-header__actions">
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (pressed)="refresh()">
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.common.refresh' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  <form class="au-filters" (submit)="$event.preventDefault(); applyFilters()">
+    <div class="au-filters__grid">
+      <ui-field [label]="'super.audit.filters.action' | transloco">
+        <ui-input
+          dir="ltr"
+          [value]="actionFilter()"
+          [placeholder]="'super.audit.filters.actionPlaceholder' | transloco"
+          (valueChange)="actionFilter.set($event)"
+        />
+      </ui-field>
+
+      <ui-field [label]="'super.audit.filters.targetType' | transloco">
+        <ui-select [value]="targetTypeFilter()" (valueChange)="targetTypeFilter.set($event)">
+          <option value="">{{ 'super.audit.filters.allEntities' | transloco }}</option>
+          @for (entity of entityTypes; track entity) {
+            <option [value]="entity">{{ entity }}</option>
+          }
+        </ui-select>
+      </ui-field>
+
+      <ui-field [label]="'super.audit.filters.targetId' | transloco">
+        <ui-input dir="ltr" [value]="targetIdFilter()" (valueChange)="targetIdFilter.set($event)" />
+      </ui-field>
+
+      <ui-field [label]="'super.audit.filters.actorId' | transloco">
+        <ui-input dir="ltr" [value]="actorIdFilter()" (valueChange)="actorIdFilter.set($event)" />
+      </ui-field>
+
+      <ui-field [label]="'super.audit.filters.fromDate' | transloco">
+        <ui-input type="date" dir="ltr" [value]="fromDate()" (valueChange)="fromDate.set($event)" />
+      </ui-field>
+
+      <ui-field [label]="'super.audit.filters.toDate' | transloco">
+        <ui-input type="date" dir="ltr" [value]="toDate()" (valueChange)="toDate.set($event)" />
+      </ui-field>
+    </div>
+
+    <div class="au-filters__actions">
+      <ui-button type="submit" variant="primary" size="sm">
+        <lucide-icon uiButtonStart [img]="SearchIcon" [size]="14" aria-hidden="true" />
+        {{ 'super.audit.filters.apply' | transloco }}
+      </ui-button>
+      <ui-button type="button" variant="ghost" size="sm" (pressed)="resetFilters()">
+        <lucide-icon uiButtonStart [img]="ResetIcon" [size]="14" aria-hidden="true" />
+        {{ 'super.common.resetFilters' | transloco }}
+      </ui-button>
+    </div>
+  </form>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [title]="'super.audit.errorTitle' | transloco"
+      [error]="err"
+      (retry)="refresh()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading() && store.items().length === 0"
+      [empty]="!store.loading() && store.items().length === 0"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="6"
+      [skeletonCols]="6"
+      [ariaLabel]="'super.audit.tableAria' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'super.audit.columns.timestamp' | transloco }}</th>
+        <th scope="col">{{ 'super.audit.columns.actor' | transloco }}</th>
+        <th scope="col">{{ 'super.audit.columns.action' | transloco }}</th>
+        <th scope="col">{{ 'super.audit.columns.target' | transloco }}</th>
+        <th scope="col">{{ 'super.audit.columns.correlation' | transloco }}</th>
+        <th scope="col">{{ 'super.audit.columns.details' | transloco }}</th>
+      </tr>
+
+      @for (entry of store.items(); track entry.id) {
+        <tr uiTableBody>
+          <td class="tabular-nums au-nowrap">
+            <bdi appBdi>{{ entry.createdAtUtc | cairoDate: 'timestamp' }}</bdi>
+          </td>
+          <td>
+            <div class="au-actor">
+              <span class="au-actor__role">
+                {{ entry.actorRole || ('super.audit.systemActor' | transloco) }}
+              </span>
+              @if (entry.actorId) {
+                <span class="au-mono"
+                  ><bdi appBdi>{{ entry.actorId.slice(0, 8) }}</bdi></span
+                >
+              }
+            </div>
+          </td>
+          <td>
+            <ui-badge [variant]="actionVariant(entry.action)">
+              <bdi appBdi>{{ entry.action }}</bdi>
+            </ui-badge>
+          </td>
+          <td>
+            <div class="au-copy-cell">
+              <span class="au-entity-type"
+                ><bdi appBdi>{{ entry.targetType }}</bdi></span
+              >
+              <span class="au-mono"
+                ><bdi appBdi>{{ entry.targetId.slice(0, 12) }}</bdi></span
+              >
+              <button
+                type="button"
+                class="au-copy-btn"
+                [attr.aria-label]="'super.common.copy' | transloco"
+                (click)="copyText(entry.targetId)"
+              >
+                <lucide-icon [img]="CopyIcon" [size]="12" aria-hidden="true" />
+              </button>
+            </div>
+          </td>
+          <td>
+            <div class="au-copy-cell">
+              <span class="au-mono"
+                ><bdi appBdi>{{ entry.correlationId.slice(0, 12) }}</bdi></span
+              >
+              <button
+                type="button"
+                class="au-copy-btn"
+                [attr.aria-label]="'super.common.copy' | transloco"
+                (click)="copyText(entry.correlationId)"
+              >
+                <lucide-icon [img]="CopyIcon" [size]="12" aria-hidden="true" />
+              </button>
+            </div>
+          </td>
+          <td>
+            <ui-button variant="secondary" size="sm" (pressed)="openDetails(entry)">
+              <lucide-icon uiButtonStart [img]="InspectIcon" [size]="14" aria-hidden="true" />
+              {{ 'super.audit.inspectCta' | transloco }}
+            </ui-button>
+          </td>
+        </tr>
+      }
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [title]="'super.audit.emptyTitle' | transloco"
+          [description]="'super.audit.emptyDesc' | transloco"
+        />
+      </div>
+
+      <div uiTableFooter>
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[25, 50, 100]"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      </div>
+    </ui-table>
+  }
+</section>
+
+<!-- Strictly Read-Only Audit Record Inspection Modal -->
+<ui-modal
+  [open]="!!inspectedEntry()"
+  [eyebrow]="'super.audit.detailModal.eyebrow' | transloco"
+  [title]="'super.audit.detailModal.title' | transloco"
+  size="lg"
+  (openChange)="!$event && closeDetails()"
+>
+  @if (inspectedEntry(); as item) {
+    <div class="au-detail">
+      <div class="au-detail__head">
+        <ui-badge [variant]="actionVariant(item.action)" size="md">
+          <bdi appBdi>{{ item.action }}</bdi>
+        </ui-badge>
+        <span class="au-readonly-pill">
+          <lucide-icon [img]="LockIcon" [size]="12" aria-hidden="true" />
+          <span>{{ 'super.audit.readOnlyBadge' | transloco }}</span>
+        </span>
+      </div>
+
+      <dl class="au-meta-grid">
+        <div class="au-meta-item">
+          <dt>{{ 'super.audit.detailModal.occurredAt' | transloco }}</dt>
+          <dd class="tabular-nums">
+            <bdi appBdi>{{ item.createdAtUtc | cairoDate: 'timestamp' }}</bdi>
+          </dd>
+        </div>
+
+        <div class="au-meta-item">
+          <dt>{{ 'super.audit.detailModal.actorRole' | transloco }}</dt>
+          <dd>{{ item.actorRole || ('super.audit.systemActor' | transloco) }}</dd>
+        </div>
+
+        <div class="au-meta-item">
+          <dt>{{ 'super.audit.detailModal.actorId' | transloco }}</dt>
+          <dd class="au-mono">
+            @if (item.actorId) {
+              <bdi appBdi>{{ item.actorId }}</bdi>
+            } @else {
+              {{ 'super.common.noData' | transloco }}
+            }
+          </dd>
+        </div>
+
+        <div class="au-meta-item">
+          <dt>{{ 'super.audit.detailModal.target' | transloco }}</dt>
+          <dd class="au-mono">
+            <bdi appBdi>{{ item.targetType }} · {{ item.targetId }}</bdi>
+          </dd>
+        </div>
+
+        <div class="au-meta-item">
+          <dt>{{ 'super.audit.detailModal.ipAddress' | transloco }}</dt>
+          <dd class="au-mono">
+            <bdi appBdi>{{ item.ip || '—' }}</bdi>
+          </dd>
+        </div>
+
+        <div class="au-meta-item">
+          <dt>{{ 'super.audit.detailModal.correlationId' | transloco }}</dt>
+          <dd class="au-copy-cell">
+            <span class="au-mono"
+              ><bdi appBdi>{{ item.correlationId }}</bdi></span
+            >
+            <button
+              type="button"
+              class="au-copy-btn"
+              [attr.aria-label]="'super.common.copy' | transloco"
+              (click)="copyText(item.correlationId)"
+            >
+              <lucide-icon [img]="CopyIcon" [size]="12" aria-hidden="true" />
+            </button>
+          </dd>
+        </div>
+      </dl>
+
+      @if (item.reason) {
+        <div class="au-reason-box">
+          <span class="au-reason-box__label">{{
+            'super.audit.detailModal.reason' | transloco
+          }}</span>
+          <p class="au-reason-box__text">{{ item.reason }}</p>
+        </div>
+      }
+
+      <div class="au-json-box">
+        <span class="au-json-box__label">{{ 'super.audit.detailModal.metadata' | transloco }}</span>
+        <pre class="au-json-pre" dir="ltr">{{ formatJson(item.dataJson) }}</pre>
+      </div>
+    </div>
+  }
+
+  <div uiModalFooter>
+    <ui-button variant="secondary" (pressed)="closeDetails()">
+      {{ 'super.common.close' | transloco }}
+    </ui-button>
+  </div>
+</ui-modal>

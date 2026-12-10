@@ -1,0 +1,236 @@
+<section class="onboarding-stage" [attr.aria-label]="'auth.onboarding.pageAria' | transloco">
+  <div class="gallery-container onboarding-stage__container">
+    <article class="onboarding-card">
+      <header class="onboarding-card__header">
+        <app-brand-logo size="sm" />
+        <p class="gallery-eyebrow">{{ 'auth.onboarding.eyebrow' | transloco }}</p>
+        <h1 class="onboarding-card__title font-display">
+          {{ 'auth.onboarding.title' | transloco }}
+        </h1>
+        <p class="onboarding-card__subtitle">
+          {{ 'auth.onboarding.subtitle' | transloco }}
+        </p>
+        @if (user()?.email; as email) {
+          <p class="onboarding-card__account">
+            <lucide-icon [img]="CheckIcon" [size]="14" [strokeWidth]="1.7" aria-hidden="true" />
+            <span>{{ 'auth.onboarding.signedInAs' | transloco }}</span>
+            <bdi appBdi>{{ email }}</bdi>
+          </p>
+        }
+      </header>
+
+      <hr class="gallery-hairline" />
+
+      <div class="onboarding-card__body">
+        @if (loadingInitial()) {
+          <div class="onboarding-skeletons" aria-hidden="true">
+            <ui-skeleton height="2.75rem" />
+            <ui-skeleton height="2.75rem" />
+            <ui-skeleton height="2.75rem" />
+            <ui-skeleton height="2.75rem" />
+          </div>
+        } @else if (loadError(); as err) {
+          <ui-error-state [message]="err" (retry)="retryLoad()" />
+        } @else {
+          @if (formError(); as error) {
+            <div class="onboarding-alert" role="alert" aria-live="polite">
+              <lucide-icon
+                class="onboarding-alert__icon"
+                [img]="AlertIcon"
+                [size]="18"
+                [strokeWidth]="1.6"
+                aria-hidden="true"
+              />
+              <p class="onboarding-alert__text">{{ error }}</p>
+            </div>
+          }
+
+          <form
+            class="onboarding-form"
+            [formGroup]="onboardingForm"
+            (ngSubmit)="submitOnboarding()"
+          >
+            <!-- Section 1: Collector Profile -->
+            <fieldset class="onboarding-fieldset">
+              <legend class="onboarding-legend">
+                <lucide-icon
+                  [img]="UserCheckIcon"
+                  [size]="17"
+                  [strokeWidth]="1.5"
+                  aria-hidden="true"
+                />
+                <span>{{ 'auth.onboarding.sectionProfile' | transloco }}</span>
+              </legend>
+
+              <div class="onboarding-grid">
+                <ui-field
+                  class="onboarding-grid__full"
+                  [label]="'account.profile.fullNameLabel' | transloco"
+                  [required]="true"
+                  [error]="getFullNameError()"
+                >
+                  <ui-input
+                    type="text"
+                    name="onboardingFullName"
+                    autocomplete="name"
+                    [maxlength]="150"
+                    [placeholder]="'account.profile.fullNamePlaceholder' | transloco"
+                    formControlName="fullName"
+                  />
+                </ui-field>
+
+                <ui-field
+                  [label]="'account.profile.phoneLabel' | transloco"
+                  [required]="true"
+                  [hint]="'account.profile.phoneHint' | transloco"
+                  [error]="getPhoneError()"
+                >
+                  <ui-phone-input
+                    name="onboardingPhone"
+                    placeholder="01012345678"
+                    formControlName="phone"
+                  />
+                </ui-field>
+
+                <ui-field
+                  [label]="'account.profile.languageLabel' | transloco"
+                  [required]="true"
+                  [hint]="'account.profile.languageHint' | transloco"
+                >
+                  <ui-select
+                    name="onboardingLanguage"
+                    [options]="languageOptions()"
+                    formControlName="preferredLanguage"
+                  />
+                </ui-field>
+              </div>
+            </fieldset>
+
+            <hr class="gallery-hairline" />
+
+            <!-- Section 2: Default Delivery Address -->
+            <fieldset class="onboarding-fieldset">
+              <legend class="onboarding-legend">
+                <lucide-icon
+                  [img]="MapPinIcon"
+                  [size]="17"
+                  [strokeWidth]="1.5"
+                  aria-hidden="true"
+                />
+                <span>{{ 'auth.onboarding.sectionAddress' | transloco }}</span>
+              </legend>
+
+              <div class="onboarding-grid">
+                <ui-field
+                  [label]="'account.addresses.governorateLabel' | transloco"
+                  [required]="true"
+                  [error]="getRequiredFieldError('governorateId')"
+                >
+                  <ui-select
+                    name="onboardingGovernorate"
+                    [placeholder]="'account.addresses.governoratePlaceholder' | transloco"
+                    [options]="governorateOptions()"
+                    formControlName="governorateId"
+                  />
+                </ui-field>
+
+                <ui-field
+                  [label]="'account.addresses.cityLabel' | transloco"
+                  [required]="true"
+                  [error]="getRequiredFieldError('city')"
+                >
+                  <ui-input
+                    type="text"
+                    name="onboardingCity"
+                    autocomplete="address-level2"
+                    [maxlength]="100"
+                    [placeholder]="'account.addresses.cityPlaceholder' | transloco"
+                    formControlName="city"
+                  />
+                </ui-field>
+
+                <ui-field
+                  class="onboarding-grid__full"
+                  [label]="'account.addresses.streetLabel' | transloco"
+                  [required]="true"
+                  [error]="getRequiredFieldError('street')"
+                >
+                  <ui-input
+                    type="text"
+                    name="onboardingStreet"
+                    autocomplete="street-address"
+                    [maxlength]="250"
+                    [placeholder]="'account.addresses.streetPlaceholder' | transloco"
+                    formControlName="street"
+                  />
+                </ui-field>
+
+                <ui-field
+                  [label]="'account.addresses.buildingLabel' | transloco"
+                  [required]="true"
+                  [error]="getRequiredFieldError('building')"
+                >
+                  <ui-input
+                    type="text"
+                    name="onboardingBuilding"
+                    [maxlength]="100"
+                    [placeholder]="'account.addresses.buildingPlaceholder' | transloco"
+                    formControlName="building"
+                  />
+                </ui-field>
+
+                <div class="onboarding-subgrid">
+                  <ui-field [label]="'account.addresses.floorLabel' | transloco">
+                    <ui-input
+                      type="text"
+                      name="onboardingFloor"
+                      [maxlength]="50"
+                      [placeholder]="'account.addresses.floorPlaceholder' | transloco"
+                      formControlName="floor"
+                    />
+                  </ui-field>
+
+                  <ui-field [label]="'account.addresses.apartmentLabel' | transloco">
+                    <ui-input
+                      type="text"
+                      name="onboardingApartment"
+                      [maxlength]="50"
+                      [placeholder]="'account.addresses.apartmentPlaceholder' | transloco"
+                      formControlName="apartment"
+                    />
+                  </ui-field>
+                </div>
+
+                <ui-field
+                  class="onboarding-grid__full"
+                  [label]="'account.addresses.landmarkLabel' | transloco"
+                  [hint]="'account.addresses.landmarkHint' | transloco"
+                >
+                  <ui-input
+                    type="text"
+                    name="onboardingLandmark"
+                    [maxlength]="250"
+                    [placeholder]="'account.addresses.landmarkPlaceholder' | transloco"
+                    formControlName="landmark"
+                  />
+                </ui-field>
+              </div>
+            </fieldset>
+
+            <div class="onboarding-actions">
+              <ui-button
+                type="submit"
+                variant="primary"
+                size="lg"
+                [fullWidth]="true"
+                [loading]="submitting()"
+              >
+                {{ 'auth.onboarding.submitButton' | transloco }}
+              </ui-button>
+            </div>
+          </form>
+        }
+      </div>
+    </article>
+  </div>
+</section>

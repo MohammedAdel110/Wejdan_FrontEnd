@@ -1,0 +1,234 @@
+<section class="bl-page" [attr.aria-label]="'super.blacklist.pageAria' | transloco">
+  <header class="bl-header">
+    <div class="bl-header__copy">
+      <p class="gallery-eyebrow">{{ 'super.blacklist.eyebrow' | transloco }}</p>
+      <h1 class="bl-header__title font-display">{{ 'super.blacklist.title' | transloco }}</h1>
+      <p class="bl-header__subtitle">{{ 'super.blacklist.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="bl-header__actions">
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (pressed)="refresh()">
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.common.refresh' | transloco }}
+      </ui-button>
+      <ui-button variant="primary" size="sm" (pressed)="openAddModal()">
+        <lucide-icon uiButtonStart [img]="PlusIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.blacklist.addCta' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  <div class="bl-toolbar">
+    <form class="bl-search" (submit)="$event.preventDefault(); applySearch()">
+      <ui-input
+        type="search"
+        [value]="searchQuery()"
+        [placeholder]="'super.blacklist.searchPlaceholder' | transloco"
+        (valueChange)="onSearchInput($event)"
+      />
+      <ui-button type="submit" variant="secondary" size="sm">
+        <lucide-icon uiButtonStart [img]="SearchIcon" [size]="14" aria-hidden="true" />
+        {{ 'common.search' | transloco }}
+      </ui-button>
+    </form>
+
+    <div class="bl-filters">
+      <div class="bl-chips" role="group" [attr.aria-label]="'super.blacklist.title' | transloco">
+        @for (chip of typeFilterChips; track chip.key) {
+          <button
+            type="button"
+            class="bl-chip"
+            [class.is-active]="selectedType() === chip.value"
+            [attr.aria-pressed]="selectedType() === chip.value"
+            (click)="selectTypeFilter(chip.value)"
+          >
+            {{ chip.key | transloco }}
+          </button>
+        }
+      </div>
+
+      <ui-checkbox [checked]="includeRemoved()" (checkedChange)="toggleIncludeRemoved($event)">
+        {{ 'super.blacklist.includeRemoved' | transloco }}
+      </ui-checkbox>
+    </div>
+  </div>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [title]="'super.blacklist.errorTitle' | transloco"
+      [error]="err"
+      (retry)="refresh()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading() && store.items().length === 0"
+      [empty]="!store.loading() && store.items().length === 0"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="5"
+      [skeletonCols]="6"
+      [ariaLabel]="'super.blacklist.tableAria' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'super.blacklist.columns.type' | transloco }}</th>
+        <th scope="col">{{ 'super.blacklist.columns.value' | transloco }}</th>
+        <th scope="col">{{ 'super.blacklist.columns.reason' | transloco }}</th>
+        <th scope="col">{{ 'super.blacklist.columns.status' | transloco }}</th>
+        <th scope="col">{{ 'super.blacklist.columns.created' | transloco }}</th>
+        <th scope="col">{{ 'super.blacklist.columns.actions' | transloco }}</th>
+      </tr>
+
+      @for (entry of store.items(); track entry.id) {
+        <tr uiTableBody>
+          <td>
+            <ui-badge [variant]="typeVariant(entry.type)">
+              {{ typeKey(entry.type) | transloco }}
+            </ui-badge>
+          </td>
+          <td class="bl-value-cell">
+            <bdi appBdi>{{ entry.normalizedValue }}</bdi>
+          </td>
+          <td class="bl-reason-cell">{{ entry.reason }}</td>
+          <td>
+            <ui-badge [variant]="entry.removedAtUtc ? 'neutral' : 'danger'" [dot]="true">
+              {{
+                (entry.removedAtUtc
+                  ? 'super.blacklist.status.removed'
+                  : 'super.blacklist.status.active'
+                ) | transloco
+              }}
+            </ui-badge>
+          </td>
+          <td class="tabular-nums bl-nowrap">
+            <bdi appBdi>{{ entry.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+          </td>
+          <td>
+            @if (!entry.removedAtUtc) {
+              <ui-button
+                variant="danger"
+                size="sm"
+                [loading]="store.busyId() === entry.id"
+                (pressed)="confirmRemove(entry)"
+              >
+                <lucide-icon uiButtonStart [img]="TrashIcon" [size]="14" aria-hidden="true" />
+                {{ 'super.blacklist.actions.remove' | transloco }}
+              </ui-button>
+            } @else {
+              <span class="bl-muted">{{ 'super.common.noData' | transloco }}</span>
+            }
+          </td>
+        </tr>
+      }
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [title]="'super.blacklist.emptyTitle' | transloco"
+          [description]="'super.blacklist.emptyDesc' | transloco"
+        />
+      </div>
+
+      <div uiTableFooter>
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 25, 50]"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      </div>
+    </ui-table>
+  }
+</section>
+
+<!-- Add Blacklist Entry Modal -->
+<ui-modal
+  [open]="addModalOpen()"
+  [eyebrow]="'super.blacklist.addModal.eyebrow' | transloco"
+  [title]="'super.blacklist.addModal.title' | transloco"
+  size="md"
+  (openChange)="!$event && closeAddModal()"
+>
+  <div class="bl-form">
+    <ui-field [label]="'super.blacklist.addModal.typeLabel' | transloco" [required]="true">
+      <ui-select [value]="'' + entryType()" (valueChange)="onEntryTypeChange($event)">
+        <option [value]="BlacklistType.Email">
+          {{ 'super.blacklist.types.email' | transloco }}
+        </option>
+        <option [value]="BlacklistType.Phone">
+          {{ 'super.blacklist.types.phone' | transloco }}
+        </option>
+        <option [value]="BlacklistType.GoogleSubject">
+          {{ 'super.blacklist.types.googleSubject' | transloco }}
+        </option>
+      </ui-select>
+    </ui-field>
+
+    @if (entryType() === BlacklistType.Phone) {
+      <ui-field
+        [label]="'super.blacklist.addModal.phoneLabel' | transloco"
+        [hint]="'super.blacklist.addModal.phoneHint' | transloco"
+        [required]="true"
+        [error]="valueError()"
+      >
+        <ui-phone-input
+          [value]="entryValue()"
+          [required]="true"
+          (valueChange)="entryValue.set($event); valueError.set(null)"
+        />
+      </ui-field>
+    } @else if (entryType() === BlacklistType.Email) {
+      <ui-field
+        [label]="'super.blacklist.addModal.emailLabel' | transloco"
+        [required]="true"
+        [error]="valueError()"
+      >
+        <ui-input
+          type="email"
+          dir="ltr"
+          [value]="entryValue()"
+          [placeholder]="'super.blacklist.addModal.emailPlaceholder' | transloco"
+          (valueChange)="entryValue.set($event); valueError.set(null)"
+        />
+      </ui-field>
+    } @else {
+      <ui-field
+        [label]="'super.blacklist.addModal.googleLabel' | transloco"
+        [required]="true"
+        [error]="valueError()"
+      >
+        <ui-input
+          dir="ltr"
+          [value]="entryValue()"
+          [placeholder]="'super.blacklist.addModal.googlePlaceholder' | transloco"
+          (valueChange)="entryValue.set($event); valueError.set(null)"
+        />
+      </ui-field>
+    }
+
+    <ui-field
+      [label]="'super.common.reasonLabel' | transloco"
+      [required]="true"
+      [error]="reasonError()"
+    >
+      <ui-textarea
+        [rows]="3"
+        [value]="entryReason()"
+        [placeholder]="'super.common.reasonPlaceholder' | transloco"
+        (valueChange)="entryReason.set($event); reasonError.set(null)"
+      />
+    </ui-field>
+
+    @if (serverError(); as err) {
+      <p class="bl-form-error" role="alert">{{ err }}</p>
+    }
+  </div>
+
+  <div uiModalFooter>
+    <ui-button variant="secondary" (pressed)="closeAddModal()">
+      {{ 'super.common.cancel' | transloco }}
+    </ui-button>
+    <ui-button variant="danger" [loading]="store.submitting()" (pressed)="submitAdd()">
+      {{ 'super.blacklist.addModal.submit' | transloco }}
+    </ui-button>
+  </div>
+</ui-modal>

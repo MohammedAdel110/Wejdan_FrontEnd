@@ -1,0 +1,188 @@
+<section class="avm-card" [attr.aria-label]="'admin.artworks.variants.sectionAria' | transloco">
+  <header class="avm-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.artworks.variants.eyebrow' | transloco }}</p>
+      <h2 class="avm-title font-display">{{ 'admin.artworks.variants.title' | transloco }}</h2>
+      <p class="avm-subtitle">{{ 'admin.artworks.variants.subtitle' | transloco }}</p>
+    </div>
+
+    <ui-button variant="secondary" size="sm" [disabled]="disabled()" (pressed)="addVariant()">
+      <lucide-icon uiButtonStart [img]="PlusIcon" [size]="14" aria-hidden="true" />
+      {{ 'admin.artworks.variants.addCta' | transloco }}
+    </ui-button>
+  </header>
+
+  @if (variants().length === 0) {
+    <div class="avm-empty">
+      <p>{{ 'admin.artworks.variants.emptyNote' | transloco }}</p>
+    </div>
+  } @else {
+    <div class="avm-list">
+      @for (variant of variants(); track variant.localKey; let i = $index) {
+        <article class="avm-row">
+          <div class="avm-row__top">
+            <span class="avm-row__index tabular-nums">
+              <bdi dir="ltr">#{{ i + 1 }}</bdi>
+            </span>
+
+            <div class="avm-row__controls">
+              <ui-checkbox
+                [checked]="variant.isActive"
+                [disabled]="disabled()"
+                [label]="'admin.artworks.variants.activeLabel' | transloco"
+                (checkedChange)="updateField(variant.localKey, 'isActive', $event)"
+              />
+
+              <button
+                type="button"
+                class="avm-remove-btn"
+                [disabled]="disabled()"
+                [attr.aria-label]="
+                  'admin.artworks.variants.removeAria' | transloco: { index: i + 1 }
+                "
+                (click)="removeVariant(variant.localKey)"
+              >
+                <lucide-icon [img]="TrashIcon" [size]="15" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div class="avm-grid">
+            <label class="avm-field">
+              <span class="avm-label">{{ 'admin.artworks.variants.labelEn' | transloco }}</span>
+              <input
+                type="text"
+                dir="ltr"
+                class="avm-input"
+                maxlength="150"
+                [disabled]="disabled()"
+                [value]="variant.labelEn"
+                [placeholder]="'admin.artworks.variants.labelEnPlaceholder' | transloco"
+                (input)="onTextChange(variant.localKey, 'labelEn', $event)"
+              />
+            </label>
+
+            <label class="avm-field">
+              <span class="avm-label">{{ 'admin.artworks.variants.labelAr' | transloco }}</span>
+              <input
+                type="text"
+                dir="rtl"
+                class="avm-input"
+                maxlength="150"
+                [disabled]="disabled()"
+                [value]="variant.labelAr"
+                [placeholder]="'admin.artworks.variants.labelArPlaceholder' | transloco"
+                (input)="onTextChange(variant.localKey, 'labelAr', $event)"
+              />
+            </label>
+
+            <label class="avm-field">
+              <span class="avm-label">{{ 'admin.artworks.variants.widthCm' | transloco }}</span>
+              <bdi dir="ltr">
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  dir="ltr"
+                  class="avm-input tabular-nums"
+                  [disabled]="disabled()"
+                  [value]="variant.widthCm"
+                  (input)="onNumberChange(variant.localKey, 'widthCm', $event)"
+                />
+              </bdi>
+            </label>
+
+            <label class="avm-field">
+              <span class="avm-label">{{ 'admin.artworks.variants.heightCm' | transloco }}</span>
+              <bdi dir="ltr">
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  dir="ltr"
+                  class="avm-input tabular-nums"
+                  [disabled]="disabled()"
+                  [value]="variant.heightCm"
+                  (input)="onNumberChange(variant.localKey, 'heightCm', $event)"
+                />
+              </bdi>
+            </label>
+
+            <label class="avm-field">
+              <span class="avm-label">{{ 'admin.artworks.variants.priceEgp' | transloco }}</span>
+              <bdi dir="ltr">
+                <input
+                  type="number"
+                  step="1"
+                  min="1"
+                  dir="ltr"
+                  class="avm-input tabular-nums"
+                  [disabled]="disabled()"
+                  [value]="variant.price"
+                  (input)="onNumberChange(variant.localKey, 'price', $event)"
+                />
+              </bdi>
+            </label>
+
+            @if (framingAllowed()) {
+              <label class="avm-field">
+                <span class="avm-label">{{
+                  'admin.artworks.variants.framingSurcharge' | transloco
+                }}</span>
+                <bdi dir="ltr">
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    dir="ltr"
+                    class="avm-input tabular-nums"
+                    [disabled]="disabled()"
+                    [value]="variant.framingSurcharge"
+                    (input)="onNumberChange(variant.localKey, 'framingSurcharge', $event)"
+                  />
+                </bdi>
+              </label>
+            }
+
+            <div class="avm-field">
+              <span class="avm-label">{{ 'admin.artworks.variants.stock' | transloco }}</span>
+              <div class="avm-stepper">
+                <button
+                  type="button"
+                  class="avm-step-btn"
+                  [disabled]="disabled() || variant.stock <= 0"
+                  [attr.aria-label]="'admin.artworks.variants.decreaseStock' | transloco"
+                  (click)="adjustStock(variant.localKey, variant.stock, -1)"
+                >
+                  <lucide-icon [img]="MinusIcon" [size]="13" aria-hidden="true" />
+                </button>
+                <bdi dir="ltr" class="avm-stepper__input-wrap">
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    dir="ltr"
+                    class="avm-input avm-input--stock tabular-nums"
+                    [disabled]="disabled()"
+                    [value]="variant.stock"
+                    [attr.aria-label]="'admin.artworks.variants.stock' | transloco"
+                    (input)="onNumberChange(variant.localKey, 'stock', $event)"
+                  />
+                </bdi>
+                <button
+                  type="button"
+                  class="avm-step-btn"
+                  [disabled]="disabled()"
+                  [attr.aria-label]="'admin.artworks.variants.increaseStock' | transloco"
+                  (click)="adjustStock(variant.localKey, variant.stock, 1)"
+                >
+                  <lucide-icon [img]="PlusIcon" [size]="13" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

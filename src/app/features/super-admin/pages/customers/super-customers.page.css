@@ -1,0 +1,145 @@
+.cu-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 82rem;
+}
+
+.cu-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.cu-header__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cu-header__title {
+  margin: 0;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.cu-header__subtitle {
+  margin: 0;
+  max-inline-size: 46rem;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.cu-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.cu-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 16rem;
+  max-inline-size: 28rem;
+}
+
+.cu-search ui-input {
+  flex: 1 1 12rem;
+}
+
+.cu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cu-chip {
+  min-block-size: 2.125rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-gallery),
+    border-color var(--duration-fast) var(--ease-gallery),
+    color var(--duration-fast) var(--ease-gallery);
+}
+
+.cu-chip:hover {
+  color: var(--ink);
+  border-color: var(--sand-strong);
+}
+
+.cu-chip.is-active {
+  background-color: var(--brand-ribbon-soft);
+  border-color: var(--brand-ribbon-border);
+  color: var(--brand-ribbon-deep);
+}
+
+.cu-person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.cu-person__name {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.cu-person__email {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.cu-nowrap {
+  white-space: nowrap;
+}
+
+.cu-muted {
+  color: var(--ink-muted);
+}
+
+.cu-orders-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cu-badges,
+.cu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cu-modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cu-modal-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}

@@ -1,0 +1,125 @@
+<div class="gov-shell">
+  <app-skip-link targetId="super-main" />
+
+  @if (railOpen()) {
+    <button
+      type="button"
+      class="gov-rail-backdrop"
+      tabindex="-1"
+      [attr.aria-label]="'a11y.closeMenu' | transloco"
+      (click)="railOpen.set(false)"
+    ></button>
+  }
+
+  <aside class="gov-rail" [class.is-open]="railOpen()">
+    <div class="gov-rail__head">
+      <a [routerLink]="language.link('super')" [attr.aria-label]="'brand.name' | transloco">
+        <app-brand-logo size="sm" />
+      </a>
+      <button
+        type="button"
+        class="gov-rail-close"
+        [attr.aria-label]="'a11y.closeMenu' | transloco"
+        (click)="railOpen.set(false)"
+      >
+        <lucide-icon [img]="CloseIcon" [size]="18" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div class="gov-rail__eyebrow-row">
+      <p class="gallery-eyebrow gov-rail__eyebrow">
+        {{ 'layouts.superAdmin.eyebrow' | transloco }}
+      </p>
+      <span class="gov-mfa-pill">
+        <lucide-icon [img]="ShieldIcon" [size]="12" aria-hidden="true" />
+        <span>{{ 'layouts.superAdmin.securityBadge' | transloco }}</span>
+      </span>
+    </div>
+
+    <nav class="gov-nav" [attr.aria-label]="'a11y.superAdminNav' | transloco">
+      @for (group of navGroups; track group.sectionKey) {
+        <div class="gov-nav__group">
+          <p class="gov-nav__heading">{{ group.sectionKey | transloco }}</p>
+          @for (item of group.items; track item.path) {
+            <a
+              class="gov-nav__link"
+              [routerLink]="item.path ? language.link('super', item.path) : language.link('super')"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: item.path === '' }"
+              (click)="railOpen.set(false)"
+            >
+              <lucide-icon [img]="item.icon" [size]="16" [strokeWidth]="1.5" aria-hidden="true" />
+              <span>{{ item.key | transloco }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="gov-rail__footer">
+      @if (authStore.user(); as staff) {
+        <div class="gov-staff-meta">
+          <p class="gov-staff-meta__name">{{ staff.fullName || staff.email }}</p>
+          <p class="gov-staff-meta__email">
+            <bdi appBdi>{{ staff.email }}</bdi>
+          </p>
+        </div>
+      }
+      <button type="button" class="gov-signout-btn" [disabled]="signingOut()" (click)="signOut()">
+        <lucide-icon [img]="LogoutIcon" [size]="15" [strokeWidth]="1.5" aria-hidden="true" />
+        <span>{{ 'auth.menu.signOut' | transloco }}</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="gov-workspace">
+    <div class="gov-ribbon-bar" aria-hidden="true"></div>
+
+    <header class="gov-topbar">
+      <div class="gov-topbar__start">
+        <button
+          type="button"
+          class="gov-rail-toggle"
+          [attr.aria-expanded]="railOpen()"
+          [attr.aria-label]="'a11y.openMenu' | transloco"
+          (click)="railOpen.set(true)"
+        >
+          <lucide-icon [img]="MenuIcon" [size]="20" aria-hidden="true" />
+        </button>
+
+        <span class="gov-topbar__title">{{ 'layouts.superAdmin.title' | transloco }}</span>
+
+        <span class="gov-topbar__mfa">
+          <lucide-icon [img]="ShieldIcon" [size]="13" aria-hidden="true" />
+          <span>{{ 'layouts.superAdmin.securityBadge' | transloco }}</span>
+        </span>
+      </div>
+
+      <div class="gov-topbar__end">
+        @if (authStore.user(); as staff) {
+          <span class="gov-topbar__staff" [title]="staff.email">
+            <bdi appBdi>{{ staff.fullName || staff.email }}</bdi>
+          </span>
+        }
+
+        <app-language-switcher [compact]="true" />
+        <app-theme-toggle />
+
+        <button
+          type="button"
+          class="gov-topbar__signout"
+          [disabled]="signingOut()"
+          [attr.aria-label]="'auth.menu.signOut' | transloco"
+          [title]="'auth.menu.signOut' | transloco"
+          (click)="signOut()"
+        >
+          <lucide-icon [img]="LogoutIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+
+    <main id="super-main" class="gov-main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,0 +1,143 @@
+<section class="art-gallery" [attr.aria-label]="'artwork.gallery.ariaLabel' | transloco">
+  <!-- Museum Passe-Partout Stage -->
+  <div class="art-gallery__stage" [class.art-gallery__stage--framed]="isFramed()">
+    @if (media().length > 1) {
+      <span class="art-gallery__counter tabular-nums" aria-hidden="true">
+        <bdi appBdi>{{ activeIndex() + 1 }} / {{ media().length }}</bdi>
+      </span>
+    }
+
+    <div class="art-gallery__matte" [class.art-gallery__matte--framed]="isFramed()">
+      <div class="art-gallery__canvas" [style.aspect-ratio]="stageAspectRatio()">
+        @if (hasValidStageImage()) {
+          <button
+            type="button"
+            class="art-gallery__zoom-trigger"
+            [attr.aria-label]="'artwork.gallery.inspectZoomAria' | transloco: { title: title() }"
+            (click)="openZoom.emit()"
+          >
+            <img
+              class="art-gallery__img no-rtl-flip"
+              appWatermarkProtect
+              [src]="stageImageSrc()!"
+              [alt]="stageAlt()"
+              fetchpriority="high"
+              decoding="async"
+              (error)="activeMedia() && onMediaError(activeMedia()!.id)"
+            />
+          </button>
+        } @else {
+          <!-- Museum Woven-Linen Calligraphy Fallback -->
+          <div class="art-gallery__linen no-rtl-flip" role="img" [attr.aria-label]="title()">
+            <div class="art-gallery__linen-inner">
+              <img
+                [src]="fallbackLogoSrc()"
+                alt=""
+                width="112"
+                height="88"
+                class="art-gallery__linen-mark no-rtl-flip"
+                draggable="false"
+              />
+              <span class="art-gallery__linen-title font-display">{{ title() }}</span>
+              <span class="art-gallery__linen-dims tabular-nums">
+                <bdi appBdi>{{ dimensionsText() }}</bdi>
+              </span>
+              <span class="art-gallery__linen-note">
+                {{ 'catalog.card.noImageNote' | transloco }}
+              </span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (media().length > 1) {
+      <div class="art-gallery__nav-arrows">
+        <button
+          type="button"
+          class="art-gallery__arrow"
+          [attr.aria-label]="'artwork.gallery.prevImage' | transloco"
+          (click)="stepSlide(-1)"
+        >
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="PrevIcon" [size]="18" [strokeWidth]="1.6" />
+          </span>
+        </button>
+        <button
+          type="button"
+          class="art-gallery__arrow"
+          [attr.aria-label]="'artwork.gallery.nextImage' | transloco"
+          (click)="stepSlide(1)"
+        >
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="NextIcon" [size]="18" [strokeWidth]="1.6" />
+          </span>
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Stage Action Bar: 4× Zoom & View on Wall -->
+  <div class="art-gallery__actions">
+    <button
+      type="button"
+      class="art-gallery__action-btn"
+      [disabled]="!hasValidStageImage()"
+      (click)="openZoom.emit()"
+    >
+      <lucide-icon [img]="ZoomIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+      <span>{{ 'artwork.gallery.inspectZoom' | transloco }}</span>
+    </button>
+
+    <button type="button" class="art-gallery__action-btn" (click)="viewOnWall.emit()">
+      <lucide-icon [img]="WallIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+      <span>{{ 'artwork.gallery.viewOnWall' | transloco }}</span>
+    </button>
+  </div>
+
+  @if (showCaption()) {
+    <p class="art-gallery__caption">{{ activeMedia()?.alt }}</p>
+  }
+
+  <!-- Thumbnail Rail (keyboard navigable, cover first, ordered by sortOrder) -->
+  @if (media().length > 1) {
+    <div
+      class="art-gallery__thumbs"
+      role="tablist"
+      [attr.aria-label]="'artwork.gallery.thumbnailsAria' | transloco"
+    >
+      @for (item of media(); track item.id; let idx = $index) {
+        <button
+          type="button"
+          role="tab"
+          data-thumb-btn
+          class="art-gallery__thumb"
+          [class.is-active]="idx === activeIndex()"
+          [attr.aria-selected]="idx === activeIndex()"
+          [attr.tabindex]="idx === activeIndex() ? 0 : -1"
+          [attr.aria-label]="
+            'artwork.gallery.thumbnailAria' | transloco: { index: idx + 1, total: media().length }
+          "
+          (click)="onSelectThumbnail(idx)"
+          (keydown)="onThumbKeydown($event, idx)"
+        >
+          @if (resolveThumbSrc(item); as thumbSrc) {
+            <img
+              class="art-gallery__thumb-img no-rtl-flip"
+              appWatermarkProtect
+              [src]="thumbSrc"
+              [alt]="item.alt || title()"
+              loading="lazy"
+              decoding="async"
+              (error)="onMediaError(item.id)"
+            />
+          } @else {
+            <span class="art-gallery__thumb-fallback tabular-nums">
+              <bdi appBdi>{{ idx + 1 }}</bdi>
+            </span>
+          }
+        </button>
+      }
+    </div>
+  }
+</section>

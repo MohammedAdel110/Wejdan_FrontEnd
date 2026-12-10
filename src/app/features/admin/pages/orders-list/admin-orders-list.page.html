@@ -1,0 +1,259 @@
+<section class="aol-page" [attr.aria-label]="'admin.orders.list.pageAria' | transloco">
+  <header class="aol-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.orders.list.eyebrow' | transloco }}</p>
+      <h1 class="aol-title font-display">{{ 'admin.orders.list.title' | transloco }}</h1>
+      <p class="aol-subtitle">{{ 'admin.orders.list.subtitle' | transloco }}</p>
+    </div>
+  </header>
+
+  <!-- Filter Bar -->
+  <section class="aol-filters" [attr.aria-label]="'admin.orders.list.activeFilters' | transloco">
+    <div class="aol-filters__grid">
+      <div class="aol-field aol-field--search">
+        <label class="aol-label" for="admin-order-search">
+          {{ 'admin.orders.list.searchLabel' | transloco }}
+        </label>
+        <ui-input
+          inputId="admin-order-search"
+          type="search"
+          dir="auto"
+          [placeholder]="'admin.orders.list.searchPlaceholder' | transloco"
+          [value]="searchText()"
+          (valueChange)="onSearchInput($event)"
+        >
+          <lucide-icon uiInputStart [img]="SearchIcon" [size]="15" aria-hidden="true" />
+        </ui-input>
+      </div>
+
+      <div class="aol-field">
+        <label class="aol-label" for="admin-order-status">
+          {{ 'admin.orders.list.colStatus' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-order-status"
+          [options]="statusOptions()"
+          [value]="selectedStatus()"
+          (valueChange)="onFilterChange('status', $event)"
+        />
+      </div>
+
+      <div class="aol-field">
+        <label class="aol-label" for="admin-payment-status">
+          {{ 'admin.orders.list.colPayment' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-payment-status"
+          [options]="paymentStatusOptions()"
+          [value]="selectedPaymentStatus()"
+          (valueChange)="onFilterChange('paymentStatus', $event)"
+        />
+      </div>
+
+      <div class="aol-field">
+        <label class="aol-label" for="admin-payment-method">
+          {{ 'admin.orders.list.colMethod' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-payment-method"
+          [options]="paymentMethodOptions()"
+          [value]="selectedPaymentMethod()"
+          (valueChange)="onFilterChange('paymentMethod', $event)"
+        />
+      </div>
+
+      <div class="aol-field">
+        <label class="aol-label" for="admin-governorate">
+          {{ 'admin.orders.list.colGovernorate' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-governorate"
+          [options]="governorateOptions()"
+          [value]="selectedGovernorateId()"
+          (valueChange)="onFilterChange('governorateId', $event)"
+        />
+      </div>
+
+      <div class="aol-field">
+        <label class="aol-label" for="admin-from-date">
+          {{ 'admin.orders.list.fromDate' | transloco }}
+        </label>
+        <input
+          id="admin-from-date"
+          type="date"
+          class="aol-date-input"
+          dir="ltr"
+          [value]="fromDate()"
+          (change)="onDateChange('from', $event)"
+        />
+      </div>
+
+      <div class="aol-field">
+        <label class="aol-label" for="admin-to-date">
+          {{ 'admin.orders.list.toDate' | transloco }}
+        </label>
+        <input
+          id="admin-to-date"
+          type="date"
+          class="aol-date-input"
+          dir="ltr"
+          [value]="toDate()"
+          (change)="onDateChange('to', $event)"
+        />
+      </div>
+    </div>
+
+    @if (activeChips().length > 0) {
+      <div class="aol-chips">
+        @for (chip of activeChips(); track chip.key) {
+          <button
+            type="button"
+            class="aol-chip"
+            [attr.aria-label]="('admin.orders.list.removeFilter' | transloco) + ': ' + chip.label"
+            (click)="clearSingleFilter(chip.key)"
+          >
+            <span>{{ chip.label }}</span>
+            <lucide-icon [img]="CloseIcon" [size]="12" aria-hidden="true" />
+          </button>
+        }
+
+        <ui-button variant="ghost" size="sm" (pressed)="resetAllFilters()">
+          {{ 'admin.orders.list.resetFilters' | transloco }}
+        </ui-button>
+      </div>
+    }
+  </section>
+
+  <!-- Data Table / Error / Empty / Loading -->
+  @if (store.listError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.orders.list.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loadingList()"
+      [empty]="store.isListEmpty()"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="6"
+      [skeletonCols]="9"
+      [caption]="'admin.orders.list.tableCaption' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'admin.orders.list.colOrder' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colCustomer' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colType' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colStatus' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colPayment' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colMethod' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colGovernorate' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colTotal' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colDate' | transloco }}</th>
+        <th scope="col">{{ 'admin.orders.list.colAction' | transloco }}</th>
+      </tr>
+
+      <ng-container uiTableBody>
+        @for (order of store.orders(); track order.id) {
+          <tr [class.aol-row--attention]="order.paymentStatus === PaymentStatus.RefundPending">
+            <td class="aol-order-num tabular-nums">
+              <a class="aol-order-link" [routerLink]="language.link('admin', 'orders', order.id)">
+                <bdi dir="ltr">{{ order.orderNumber }}</bdi>
+              </a>
+            </td>
+
+            <td>
+              <div class="aol-customer">
+                <span class="aol-customer__name">{{ order.customerName }}</span>
+                <span class="aol-customer__phone tabular-nums">
+                  <bdi dir="ltr">{{ order.phone }}</bdi>
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <ui-badge variant="neutral" size="sm">
+                {{ typeKey(order.type) | transloco }}
+              </ui-badge>
+            </td>
+
+            <td>
+              <ui-badge [variant]="statusVariant(order.status)" size="sm" [dot]="true">
+                {{ statusKey(order.status) | transloco }}
+              </ui-badge>
+            </td>
+
+            <td>
+              <ui-badge
+                [variant]="
+                  order.paymentStatus === PaymentStatus.RefundPending
+                    ? 'danger'
+                    : payVariant(order.paymentStatus)
+                "
+                size="sm"
+              >
+                {{ payKey(order.paymentStatus) | transloco }}
+              </ui-badge>
+            </td>
+
+            <td class="aol-nowrap">
+              {{
+                (order.paymentMethod === PaymentMethod.Cod
+                  ? 'admin.orders.list.methodCod'
+                  : 'admin.orders.list.methodOnline'
+                ) | transloco
+              }}
+            </td>
+
+            <td class="aol-nowrap">
+              {{ language.isRtl() ? order.governorateNameAr : order.governorateNameEn }}
+            </td>
+
+            <td class="aol-nowrap tabular-nums">
+              <strong>
+                <bdi dir="ltr">{{ order.total | money }}</bdi>
+              </strong>
+            </td>
+
+            <td class="aol-nowrap aol-muted tabular-nums">
+              <bdi dir="ltr">{{ order.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+            </td>
+
+            <td>
+              <a class="aol-manage-link" [routerLink]="language.link('admin', 'orders', order.id)">
+                {{ 'admin.orders.list.manage' | transloco }}
+              </a>
+            </td>
+          </tr>
+        }
+      </ng-container>
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [compact]="true"
+          [title]="'admin.orders.list.emptyTitle' | transloco"
+          [description]="'admin.orders.list.emptyDesc' | transloco"
+        >
+          @if (activeChips().length > 0) {
+            <ui-button variant="secondary" size="sm" (pressed)="resetAllFilters()">
+              {{ 'admin.orders.list.resetFilters' | transloco }}
+            </ui-button>
+          }
+        </ui-empty-state>
+      </div>
+
+      @if (store.totalCount() > 0) {
+        <ui-pagination
+          uiTableFooter
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 20, 50]"
+          [disabled]="store.loadingList()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      }
+    </ui-table>
+  }
+</section>

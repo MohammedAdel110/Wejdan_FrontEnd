@@ -1,0 +1,591 @@
+<div #artworkPageRoot class="artwork-page">
+  <div class="gallery-container">
+    @if (store.loading()) {
+      <!-- Museum Viewing Room Loading Skeleton -->
+      <div
+        class="artwork-skeleton"
+        aria-busy="true"
+        [attr.aria-label]="'common.loading' | transloco"
+      >
+        <div class="artwork-skeleton__crumbs">
+          <ui-skeleton variant="text" width="14rem" height="0.875rem" />
+        </div>
+        <div class="artwork-hero">
+          <div class="artwork-hero__gallery">
+            <ui-skeleton variant="frame" width="100%" height="32rem" />
+          </div>
+          <div class="artwork-hero__placard">
+            <ui-skeleton variant="text" width="8rem" height="0.875rem" />
+            <ui-skeleton variant="text" width="80%" height="2.5rem" />
+            <ui-skeleton variant="text" width="10rem" height="1.75rem" />
+            <ui-skeleton variant="rect" width="100%" height="5.5rem" />
+            <ui-skeleton variant="rect" width="100%" height="3.25rem" />
+            <ui-skeleton variant="text" [lines]="4" />
+          </div>
+        </div>
+      </div>
+    } @else if (store.notFound()) {
+      <!-- Graceful 404 Museum State -->
+      <section class="artwork-not-found" role="status">
+        <span class="gallery-eyebrow artwork-not-found__eyebrow">
+          {{ 'artwork.notFound.eyebrow' | transloco }}
+        </span>
+        <h1 class="artwork-not-found__title font-display">
+          {{ 'artwork.notFound.title' | transloco }}
+        </h1>
+        <p class="artwork-not-found__desc">
+          {{ 'artwork.notFound.description' | transloco }}
+        </p>
+        <div class="artwork-not-found__actions">
+          <a
+            class="artwork-btn-link artwork-btn-link--primary"
+            [routerLink]="language.link('store')"
+          >
+            <span>{{ 'artwork.notFound.backToStore' | transloco }}</span>
+            <span class="icon-directional" aria-hidden="true">
+              <lucide-icon [img]="ArrowIcon" [size]="16" [strokeWidth]="1.6" />
+            </span>
+          </a>
+          <a
+            class="artwork-btn-link artwork-btn-link--secondary"
+            [routerLink]="language.link('commission', 'new')"
+          >
+            {{ 'home.hero.commissionCta' | transloco }}
+          </a>
+        </div>
+      </section>
+    } @else if (store.error(); as err) {
+      <section class="artwork-error">
+        <ui-error-state [error]="err" (retry)="store.retry()">
+          <a
+            class="artwork-btn-link artwork-btn-link--secondary"
+            [routerLink]="language.link('store')"
+          >
+            {{ 'artwork.notFound.backToStore' | transloco }}
+          </a>
+        </ui-error-state>
+      </section>
+    } @else if (store.artwork(); as artwork) {
+      <!-- Architectural Breadcrumb Navigation -->
+      <nav
+        class="artwork-breadcrumb"
+        [attr.aria-label]="'artwork.breadcrumbAria' | transloco"
+        data-artwork-reveal
+      >
+        <ol class="artwork-breadcrumb__list">
+          <li>
+            <a class="artwork-breadcrumb__link" [routerLink]="language.link('store')">
+              {{ 'nav.gallery' | transloco }}
+            </a>
+          </li>
+          @if (artwork.categoryName) {
+            <li aria-hidden="true" class="artwork-breadcrumb__sep">
+              <span class="icon-directional">
+                <lucide-icon [img]="CrumbSepIcon" [size]="14" [strokeWidth]="1.5" />
+              </span>
+            </li>
+            <li>
+              <a
+                class="artwork-breadcrumb__link"
+                [routerLink]="language.link('store')"
+                [queryParams]="{ category: artwork.categorySlug || artwork.categoryId }"
+              >
+                {{ artwork.categoryName }}
+              </a>
+            </li>
+          }
+          <li aria-hidden="true" class="artwork-breadcrumb__sep">
+            <span class="icon-directional">
+              <lucide-icon [img]="CrumbSepIcon" [size]="14" [strokeWidth]="1.5" />
+            </span>
+          </li>
+          <li class="artwork-breadcrumb__current" aria-current="page">
+            {{ artwork.title }}
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Main Viewing Room Grid: Gallery Stage + Acquisition Configurator -->
+      <div class="artwork-hero">
+        <!-- Inline-Start Column: Museum Stage & Thumbnail Rail -->
+        <div class="artwork-hero__gallery" data-artwork-reveal>
+          <app-artwork-gallery
+            [title]="artwork.title"
+            [media]="store.orderedMedia()"
+            [activeIndex]="store.selectedMediaIndex()"
+            [widthCm]="store.effectiveWidthCm()"
+            [heightCm]="store.effectiveHeightCm()"
+            [isFramed]="store.isFramed()"
+            (selectIndex)="store.selectMedia($event)"
+            (openZoom)="openZoomModal()"
+            (viewOnWall)="scrollToWallPreview()"
+          />
+        </div>
+
+        <!-- Inline-End Column: Museum Placard, Configurator & Acquisition CTA -->
+        <aside class="artwork-hero__placard" data-artwork-reveal>
+          <div class="placard-badges">
+            <ui-badge variant="neutral" size="sm">
+              {{
+                store.isOriginal()
+                  ? ('artwork.specs.editionOriginal' | transloco)
+                  : ('artwork.specs.editionMultiCopy' | transloco)
+              }}
+            </ui-badge>
+
+            @if (store.isSoldOriginal()) {
+              <ui-badge variant="danger" size="sm" [dot]="true">
+                {{ 'artwork.status.sold' | transloco }}
+              </ui-badge>
+            } @else if (store.isReservedOriginal()) {
+              <ui-badge variant="warning" size="sm" [dot]="true">
+                {{ 'artwork.status.reserved' | transloco }}
+              </ui-badge>
+            } @else if (store.isOutOfStockMultiCopy()) {
+              <ui-badge variant="warning" size="sm" [dot]="true">
+                {{ 'artwork.status.outOfStock' | transloco }}
+              </ui-badge>
+            } @else {
+              <ui-badge variant="success" size="sm" [dot]="true">
+                {{ 'artwork.status.available' | transloco }}
+              </ui-badge>
+            }
+          </div>
+
+          <h1 class="placard-title font-display">{{ artwork.title }}</h1>
+
+          @if (artwork.ratingCount > 0) {
+            <button type="button" class="placard-rating-link" (click)="scrollToReviews()">
+              <span class="placard-rating-star" aria-hidden="true">★</span>
+              <span class="tabular-nums">
+                <bdi appBdi>{{ formattedRatingAverage() }}</bdi>
+              </span>
+              <span class="placard-rating-sep" aria-hidden="true">·</span>
+              <span class="tabular-nums">
+                {{
+                  artwork.ratingCount === 1
+                    ? ('artwork.reviews.countSingle' | transloco)
+                    : ('artwork.reviews.count' | transloco: { count: artwork.ratingCount })
+                }}
+              </span>
+            </button>
+          }
+
+          <!-- Live Price Readout (Western Digits) -->
+          <div class="placard-price-block">
+            <div class="placard-price tabular-nums" data-testid="artwork-live-price">
+              <bdi appBdi>{{ store.livePrice() | money }}</bdi>
+            </div>
+            @if (store.isFramed() && store.activeFramingSurcharge() > 0) {
+              <p class="placard-price-note tabular-nums">
+                {{
+                  'artwork.configurator.includesFrameSurcharge'
+                    | transloco: { amount: (store.activeFramingSurcharge() | money) }
+                }}
+              </p>
+            }
+          </div>
+
+          <hr class="gallery-hairline" />
+
+          <!-- Variant Selector (Multi-Copy Editions Only) -->
+          @if (store.isMultiCopy() && artwork.variants.length > 0) {
+            <div class="config-group">
+              <div class="config-group__head">
+                <span class="gallery-eyebrow">
+                  {{ 'artwork.configurator.sizeLabel' | transloco }}
+                </span>
+                @if (store.activeVariant(); as selectedVar) {
+                  <span class="config-group__hint tabular-nums">
+                    <bdi appBdi>{{
+                      formatVariantDimensions(selectedVar.widthCm, selectedVar.heightCm)
+                    }}</bdi>
+                  </span>
+                }
+              </div>
+
+              <div
+                class="variant-grid"
+                role="radiogroup"
+                [attr.aria-label]="'artwork.configurator.sizeLabel' | transloco"
+              >
+                @for (variant of artwork.variants; track variant.id) {
+                  @let isSelected = store.activeVariant()?.id === variant.id;
+                  @let isDisabled = !variant.inStock || variant.stock <= 0;
+                  <button
+                    type="button"
+                    role="radio"
+                    class="variant-option"
+                    [class.is-selected]="isSelected"
+                    [class.is-out]="isDisabled"
+                    [disabled]="isDisabled"
+                    [attr.aria-checked]="isSelected"
+                    (click)="store.selectVariant(variant.id)"
+                  >
+                    <span class="variant-option__top">
+                      <span class="variant-option__label">{{ variant.label }}</span>
+                      <span class="variant-option__price tabular-nums">
+                        <bdi appBdi>{{ variant.price | money }}</bdi>
+                      </span>
+                    </span>
+                    <span class="variant-option__bottom">
+                      <span class="variant-option__dims tabular-nums">
+                        <bdi appBdi>{{
+                          formatVariantDimensions(variant.widthCm, variant.heightCm)
+                        }}</bdi>
+                      </span>
+                      <span class="variant-option__stock tabular-nums">
+                        @if (isDisabled) {
+                          {{ 'artwork.status.outOfStockShort' | transloco }}
+                        } @else if (variant.stock <= 3) {
+                          {{
+                            'artwork.configurator.lowStock' | transloco: { count: variant.stock }
+                          }}
+                        } @else {
+                          {{ 'artwork.configurator.inStock' | transloco }}
+                        }
+                      </span>
+                    </span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Framing Configurator -->
+          <div class="config-group">
+            <span class="gallery-eyebrow">
+              {{ 'artwork.configurator.framingLabel' | transloco }}
+            </span>
+
+            @if (artwork.framingMode === FramingMode.Both) {
+              <div
+                class="framing-toggle"
+                role="radiogroup"
+                [attr.aria-label]="'artwork.configurator.framingLabel' | transloco"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  class="framing-option"
+                  [class.is-selected]="!store.isFramed()"
+                  [attr.aria-checked]="!store.isFramed()"
+                  (click)="store.setFramed(false)"
+                >
+                  <span class="framing-option__title">
+                    {{ 'artwork.configurator.unframed' | transloco }}
+                  </span>
+                  <span class="framing-option__meta">
+                    {{ 'artwork.configurator.unframedDesc' | transloco }}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  class="framing-option"
+                  [class.is-selected]="store.isFramed()"
+                  [attr.aria-checked]="store.isFramed()"
+                  (click)="store.setFramed(true)"
+                >
+                  <span class="framing-option__title">
+                    {{ 'artwork.configurator.framed' | transloco }}
+                  </span>
+                  <span class="framing-option__meta tabular-nums">
+                    @if (store.activeFramingSurcharge() > 0) {
+                      <bdi appBdi>+ {{ store.activeFramingSurcharge() | money }}</bdi>
+                    } @else {
+                      {{ 'artwork.configurator.framedIncluded' | transloco }}
+                    }
+                  </span>
+                </button>
+              </div>
+            } @else if (artwork.framingMode === FramingMode.Framed) {
+              <div class="framing-static">
+                <span class="framing-static__title">
+                  {{ 'artwork.configurator.includesMuseumFrame' | transloco }}
+                </span>
+                <span class="framing-static__note">
+                  {{ 'artwork.configurator.framedStaticNote' | transloco }}
+                </span>
+              </div>
+            } @else {
+              <div class="framing-static">
+                <span class="framing-static__title">
+                  {{ 'artwork.configurator.unframed' | transloco }}
+                </span>
+                <span class="framing-static__note">
+                  {{ 'artwork.configurator.unframedStaticNote' | transloco }}
+                </span>
+              </div>
+            }
+          </div>
+
+          <!-- Availability State & Acquisition Action -->
+          <div class="acquisition-cta">
+            @if (store.isSoldOriginal()) {
+              <!-- BR-35: Sold Original -> Commission Similar CTA -->
+              <div class="status-notice status-notice--sold">
+                <p class="status-notice__title">
+                  {{ 'artwork.status.soldTitle' | transloco }}
+                </p>
+                <p class="status-notice__body">
+                  {{ 'artwork.status.soldDescription' | transloco }}
+                </p>
+              </div>
+
+              <a
+                class="artwork-btn-link artwork-btn-link--accent artwork-btn-link--full"
+                data-testid="sold-request-similar-cta"
+                [routerLink]="language.link('commission', 'new')"
+                [queryParams]="{ inspiredBy: artwork.slug }"
+              >
+                <lucide-icon
+                  [img]="CommissionIcon"
+                  [size]="17"
+                  [strokeWidth]="1.6"
+                  aria-hidden="true"
+                />
+                <span>{{ 'artwork.cta.soldRequestSimilar' | transloco }}</span>
+                <span class="icon-directional" aria-hidden="true">
+                  <lucide-icon [img]="ArrowIcon" [size]="16" [strokeWidth]="1.6" />
+                </span>
+              </a>
+            } @else if (store.isReservedOriginal()) {
+              <!-- Reserved Original State -->
+              <div class="status-notice status-notice--reserved" role="status">
+                <div class="status-notice__head">
+                  <lucide-icon
+                    [img]="ClockIcon"
+                    [size]="16"
+                    [strokeWidth]="1.6"
+                    aria-hidden="true"
+                  />
+                  <p class="status-notice__title">
+                    {{ 'artwork.status.reservedTitle' | transloco }}
+                  </p>
+                </div>
+                <p class="status-notice__body">
+                  {{ 'artwork.status.reservedDescription' | transloco }}
+                </p>
+              </div>
+
+              <ui-button variant="primary" size="lg" [fullWidth]="true" [disabled]="true">
+                <lucide-icon
+                  uiButtonStart
+                  [img]="BagIcon"
+                  [size]="17"
+                  [strokeWidth]="1.6"
+                  aria-hidden="true"
+                />
+                {{ 'artwork.cta.addToBag' | transloco }}
+              </ui-button>
+            } @else if (store.isOutOfStockMultiCopy()) {
+              <!-- Out-of-Stock Multi-Copy State -->
+              <div class="status-notice status-notice--reserved" role="status">
+                <p class="status-notice__title">
+                  {{ 'artwork.status.outOfStockTitle' | transloco }}
+                </p>
+                <p class="status-notice__body">
+                  {{ 'artwork.status.outOfStockDescription' | transloco }}
+                </p>
+              </div>
+
+              <ui-button variant="primary" size="lg" [fullWidth]="true" [disabled]="true">
+                <lucide-icon
+                  uiButtonStart
+                  [img]="BagIcon"
+                  [size]="17"
+                  [strokeWidth]="1.6"
+                  aria-hidden="true"
+                />
+                {{ 'artwork.cta.addToBag' | transloco }}
+              </ui-button>
+            } @else {
+              <!-- Available Artwork / In-Stock Variant -->
+              <ui-button
+                variant="primary"
+                size="lg"
+                [fullWidth]="true"
+                [loading]="addingToBag()"
+                [disabled]="!store.canPurchase()"
+                (pressed)="onAddToBag()"
+              >
+                <lucide-icon
+                  uiButtonStart
+                  [img]="store.isOriginalAlreadyInBag() ? CheckIcon : BagIcon"
+                  [size]="17"
+                  [strokeWidth]="1.6"
+                  aria-hidden="true"
+                />
+                {{
+                  store.isOriginalAlreadyInBag()
+                    ? ('artwork.cta.inYourBag' | transloco)
+                    : ('artwork.cta.addToBag' | transloco)
+                }}
+              </ui-button>
+
+              @if (store.isStaffAccount()) {
+                <p class="staff-notice" role="note">
+                  <lucide-icon
+                    [img]="InfoIcon"
+                    [size]="15"
+                    [strokeWidth]="1.6"
+                    aria-hidden="true"
+                  />
+                  <span>{{ 'artwork.status.staffNotice' | transloco }}</span>
+                </p>
+              } @else if (store.isOriginalAlreadyInBag()) {
+                <a class="in-bag-link" [routerLink]="language.link('cart')">
+                  <span>{{ 'artwork.toast.viewBag' | transloco }}</span>
+                  <span class="icon-directional" aria-hidden="true">
+                    <lucide-icon [img]="ArrowIcon" [size]="14" [strokeWidth]="1.6" />
+                  </span>
+                </a>
+              }
+            }
+          </div>
+
+          <hr class="gallery-hairline" />
+
+          <!-- Curatorial Description -->
+          @if (artwork.description) {
+            <div class="placard-description">
+              <h2 class="gallery-eyebrow">{{ 'artwork.specs.aboutTitle' | transloco }}</h2>
+              <p class="placard-description__text">{{ artwork.description }}</p>
+            </div>
+          }
+
+          <!-- Museum Specification Placard -->
+          <dl class="placard-specs">
+            @if (artwork.categoryName) {
+              <div class="placard-specs__row">
+                <dt>{{ 'artwork.specs.category' | transloco }}</dt>
+                <dd>
+                  <a
+                    class="placard-specs__link"
+                    [routerLink]="language.link('store')"
+                    [queryParams]="{ category: artwork.categorySlug || artwork.categoryId }"
+                  >
+                    {{ artwork.categoryName }}
+                  </a>
+                </dd>
+              </div>
+            }
+
+            @if (artwork.mediumName) {
+              <div class="placard-specs__row">
+                <dt>{{ 'artwork.specs.medium' | transloco }}</dt>
+                <dd>
+                  <a
+                    class="placard-specs__link"
+                    [routerLink]="language.link('store')"
+                    [queryParams]="{ medium: artwork.mediumId }"
+                  >
+                    {{ artwork.mediumName }}
+                  </a>
+                </dd>
+              </div>
+            }
+
+            <div class="placard-specs__row">
+              <dt>{{ 'artwork.specs.dimensions' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ dimensionsText() }}</bdi>
+                @if (store.isFramed()) {
+                  <span class="placard-specs__sub">
+                    (<bdi appBdi>{{ framedDimensionsText() }}</bdi>
+                    {{ 'artwork.specs.withFrame' | transloco }})
+                  </span>
+                }
+              </dd>
+            </div>
+
+            <div class="placard-specs__row">
+              <dt>{{ 'artwork.specs.edition' | transloco }}</dt>
+              <dd>
+                {{
+                  store.isOriginal()
+                    ? ('artwork.specs.editionOriginalFull' | transloco)
+                    : ('artwork.specs.editionMultiCopyFull' | transloco)
+                }}
+              </dd>
+            </div>
+
+            <div class="placard-specs__row">
+              <dt>{{ 'artwork.specs.framing' | transloco }}</dt>
+              <dd>
+                @switch (artwork.framingMode) {
+                  @case (FramingMode.Framed) {
+                    {{ 'artwork.configurator.includesMuseumFrame' | transloco }}
+                  }
+                  @case (FramingMode.Both) {
+                    {{ 'artwork.specs.framingOptional' | transloco }}
+                  }
+                  @default {
+                    {{ 'artwork.configurator.unframed' | transloco }}
+                  }
+                }
+              </dd>
+            </div>
+          </dl>
+
+          <!-- Provenance & Museum Packaging Assurance -->
+          <div class="placard-provenance">
+            <lucide-icon
+              [img]="ProvenanceIcon"
+              [size]="16"
+              [strokeWidth]="1.5"
+              aria-hidden="true"
+            />
+            <p>{{ 'artwork.specs.provenanceNote' | transloco }}</p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Exact-Scale Architectural SVG Wall Preview Room (Always SSR-rendered) -->
+      <hr class="gallery-hairline artwork-band-divider" />
+
+      <div #wallPreviewSection id="wall-preview-section" class="artwork-band" data-artwork-reveal>
+        <app-artwork-wall-preview
+          [title]="artwork.title"
+          [imageUrl]="wallImageUrl()"
+          [widthCm]="store.effectiveWidthCm()"
+          [heightCm]="store.effectiveHeightCm()"
+          [isFramed]="store.isFramed()"
+          [canToggleFraming]="store.canChooseFraming()"
+          [framingSurcharge]="store.activeFramingSurcharge()"
+          (framingChange)="store.setFramed($event)"
+        />
+      </div>
+
+      <!-- Verified Collector Reviews Section -->
+      <hr class="gallery-hairline artwork-band-divider" />
+
+      <div #reviewsSection id="reviews-section" class="artwork-band" data-artwork-reveal>
+        <app-artwork-reviews
+          [ratingAverage]="artwork.ratingAverage"
+          [ratingCount]="artwork.ratingCount"
+          [reviews]="store.reviews()"
+          [page]="store.reviewsPage()"
+          [pageSize]="store.reviewsPageSize"
+          [totalCount]="store.reviewsTotalCount()"
+          [loading]="store.reviewsLoading()"
+          [error]="store.reviewsError()"
+          (pageChange)="onReviewsPageChange($event)"
+          (retry)="store.retryReviews()"
+        />
+      </div>
+
+      <!-- Strict Lazy 4× High-Res Zoom Lightbox -->
+      <app-artwork-zoom-modal
+        [open]="zoomModalOpen()"
+        [title]="artwork.title"
+        [media]="store.orderedMedia()"
+        [activeIndex]="store.selectedMediaIndex()"
+        (indexChange)="store.selectMedia($event)"
+        (closed)="closeZoomModal()"
+      />
+    }
+  </div>
+</div>

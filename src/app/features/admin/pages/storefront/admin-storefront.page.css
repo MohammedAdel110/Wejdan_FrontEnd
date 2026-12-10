@@ -1,0 +1,240 @@
+.asf-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 86rem;
+}
+
+.asf-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.asf-title {
+  margin: var(--space-1) 0 0;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.asf-subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.asf-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.asf-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.asf-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.asf-card__title {
+  margin: var(--space-1) 0 0;
+  font-size: 1.375rem;
+  color: var(--ink);
+}
+
+.asf-inline-link {
+  color: var(--brand-ribbon-deep);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.asf-inline-link:hover {
+  text-decoration: underline;
+  color: var(--brand-ribbon);
+}
+
+.asf-banner-list,
+.asf-art-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.asf-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--bg);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.asf-banner-row__body {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.asf-banner-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.asf-link-preview {
+  font-size: 0.75rem;
+  color: var(--brand-ribbon-deep);
+}
+
+.asf-banner-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.asf-window {
+  margin: var(--space-1) 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.asf-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.asf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: var(--space-5);
+}
+
+.asf-art-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--bg);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.asf-thumb {
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  flex-shrink: 0;
+  background: var(--card-linen-bg);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.asf-thumb__img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.asf-art-info {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.asf-art-link {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.asf-art-link:hover {
+  color: var(--brand-ribbon-deep);
+  text-decoration: underline;
+}
+
+.asf-muted {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.asf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.asf-icon-btn:hover:not(:disabled) {
+  background-color: var(--surface);
+  border-color: var(--ink);
+}
+
+.asf-icon-btn--danger {
+  color: var(--danger);
+}
+
+.asf-icon-btn--danger:hover:not(:disabled) {
+  background-color: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.asf-promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.asf-promo-chip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background-color: var(--bg);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.asf-promo-chip__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.asf-promo-code {
+  color: var(--brand-ribbon-deep);
+  letter-spacing: 0.05em;
+}

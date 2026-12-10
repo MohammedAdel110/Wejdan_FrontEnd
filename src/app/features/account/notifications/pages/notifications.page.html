@@ -1,0 +1,188 @@
+<section class="ntf-page" [attr.aria-label]="'notifications.pageAria' | transloco">
+  <span class="sr-only" role="status" aria-live="polite">{{ liveAnnouncement() }}</span>
+
+  <header class="ntf-header">
+    <div class="ntf-header__copy">
+      <p class="gallery-eyebrow">{{ 'notifications.eyebrow' | transloco }}</p>
+      <div class="ntf-header__title-row">
+        <h1 class="ntf-header__title font-display">{{ 'notifications.title' | transloco }}</h1>
+        @if (store.hasUnread()) {
+          <ui-badge variant="info" [dot]="true">
+            <bdi appBdi>{{ store.badgeLabel() }}</bdi>
+            <span>{{ 'notifications.unreadBadge' | transloco }}</span>
+          </ui-badge>
+        }
+      </div>
+      <p class="ntf-header__subtitle">{{ 'notifications.subtitle' | transloco }}</p>
+    </div>
+
+    @if (store.hasUnread()) {
+      <ui-button
+        variant="secondary"
+        size="sm"
+        [loading]="store.markingAll()"
+        (pressed)="onMarkAllRead()"
+      >
+        <lucide-icon [img]="CheckAllIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true" />
+        <span>{{ 'notifications.actions.markAllRead' | transloco }}</span>
+      </ui-button>
+    }
+  </header>
+
+  <div
+    class="ntf-toolbar"
+    role="tablist"
+    [attr.aria-label]="'notifications.filterAria' | transloco"
+  >
+    <button
+      type="button"
+      role="tab"
+      class="ntf-tab"
+      [class.is-active]="store.filter() === 'all'"
+      [attr.aria-selected]="store.filter() === 'all'"
+      (click)="setFilter('all')"
+    >
+      <span>{{ 'notifications.filters.all' | transloco }}</span>
+      @if (store.totalCount() > 0) {
+        <span class="ntf-tab__count tabular-nums">
+          <bdi appBdi>{{ store.totalCount() }}</bdi>
+        </span>
+      }
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="ntf-tab"
+      [class.is-active]="store.filter() === 'unread'"
+      [attr.aria-selected]="store.filter() === 'unread'"
+      (click)="setFilter('unread')"
+    >
+      <span>{{ 'notifications.filters.unread' | transloco }}</span>
+      @if (store.unreadCount() > 0) {
+        <span class="ntf-tab__count ntf-tab__count--accent tabular-nums">
+          <bdi appBdi>{{ store.badgeLabel() }}</bdi>
+        </span>
+      }
+    </button>
+  </div>
+
+  @if (store.loading() && !store.initialized()) {
+    <div class="ntf-list" aria-busy="true">
+      @for (idx of [1, 2, 3, 4]; track idx) {
+        <div class="ntf-skeleton-card">
+          <ui-skeleton variant="rect" width="2.25rem" height="2.25rem" />
+          <div class="ntf-skeleton-card__lines">
+            <ui-skeleton variant="text" width="38%" height="1rem" />
+            <ui-skeleton variant="text" width="84%" height="0.875rem" />
+            <ui-skeleton variant="text" width="24%" height="0.75rem" />
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'notifications.errorTitle' | transloco"
+      (retry)="retry()"
+    />
+  } @else if (formattedItems().length === 0) {
+    <ui-empty-state
+      [eyebrow]="'notifications.eyebrow' | transloco"
+      [title]="
+        (store.filter() === 'unread'
+          ? 'notifications.empty.unreadTitle'
+          : 'notifications.empty.allTitle'
+        ) | transloco
+      "
+      [description]="
+        (store.filter() === 'unread'
+          ? 'notifications.empty.unreadDesc'
+          : 'notifications.empty.allDesc'
+        ) | transloco
+      "
+    >
+      @if (store.filter() === 'unread') {
+        <ui-button variant="secondary" size="sm" (pressed)="setFilter('all')">
+          {{ 'notifications.actions.viewAll' | transloco }}
+        </ui-button>
+      }
+    </ui-empty-state>
+  } @else {
+    <ul class="ntf-list" [attr.aria-label]="'notifications.listAria' | transloco">
+      @for (item of formattedItems(); track item.raw.id) {
+        <li class="ntf-item" [class.ntf-item--unread]="!item.raw.isRead">
+          <button
+            type="button"
+            class="ntf-row"
+            [disabled]="!item.formatted.resolvedLink && item.raw.isRead"
+            (click)="onOpenNotification(item)"
+          >
+            <span class="ntf-row__icon" aria-hidden="true">
+              <lucide-icon
+                [img]="iconForCategory(item.formatted.category)"
+                [size]="18"
+                [strokeWidth]="1.5"
+              />
+            </span>
+
+            <span class="ntf-row__content">
+              <span class="ntf-row__top">
+                <span class="ntf-row__title">{{ item.formatted.title }}</span>
+                @if (!item.raw.isRead) {
+                  <span
+                    class="ntf-row__unread-dot"
+                    [attr.aria-label]="'notifications.unreadBadge' | transloco"
+                  ></span>
+                }
+              </span>
+              <span class="ntf-row__body">{{ item.formatted.body }}</span>
+              <span class="ntf-row__meta">
+                <time [attr.datetime]="item.raw.createdAtUtc">
+                  {{ item.raw.createdAtUtc | cairoDate: 'datetime' }}
+                </time>
+                @if (item.formatted.resolvedLink) {
+                  <span class="ntf-row__open-hint">
+                    <span>{{ 'notifications.actions.viewDetails' | transloco }}</span>
+                    <lucide-icon
+                      [img]="ArrowIcon"
+                      [size]="13"
+                      [strokeWidth]="1.6"
+                      class="icon-directional"
+                      aria-hidden="true"
+                    />
+                  </span>
+                }
+              </span>
+            </span>
+          </button>
+
+          @if (!item.raw.isRead) {
+            <div class="ntf-item__actions">
+              <button
+                type="button"
+                class="ntf-mark-btn"
+                [disabled]="store.isMarking(item.raw.id)"
+                (click)="onMarkItemRead($event, item)"
+              >
+                {{ 'notifications.actions.markRead' | transloco }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (store.totalCount() > store.pageSize()) {
+      <div class="ntf-pagination">
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [disabled]="store.loading()"
+          (pageChange)="onPageChange($event)"
+        />
+      </div>
+    }
+  }
+</section>

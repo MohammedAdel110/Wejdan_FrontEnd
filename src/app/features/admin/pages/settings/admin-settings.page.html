@@ -1,0 +1,258 @@
+<section class="ast-page" [attr.aria-label]="'admin.settings.pageAria' | transloco">
+  <header class="ast-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.settings.eyebrow' | transloco }}</p>
+      <h1 class="ast-title font-display">{{ 'admin.settings.title' | transloco }}</h1>
+      <p class="ast-subtitle">{{ 'admin.settings.subtitle' | transloco }}</p>
+    </div>
+
+    @if (isDirty()) {
+      <span class="ast-dirty-badge">{{ 'admin.settings.unsavedIndicator' | transloco }}</span>
+    }
+  </header>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.settings.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else if (store.loading() && !store.profile()) {
+    <div class="ast-skeleton">
+      <ui-skeleton height="10rem" />
+      <ui-skeleton height="14rem" />
+      <ui-skeleton height="10rem" />
+    </div>
+  } @else {
+    <form class="ast-form" (submit)="submit($event)">
+      @if (formError(); as errMsg) {
+        <div class="ast-alert" role="alert">{{ errMsg }}</div>
+      }
+
+      <!-- 1. COD & Checkout Policy -->
+      <section class="ast-card">
+        <header class="ast-card__head">
+          <p class="gallery-eyebrow">{{ 'admin.settings.cod.eyebrow' | transloco }}</p>
+          <h2 class="ast-card__title font-display">{{ 'admin.settings.cod.title' | transloco }}</h2>
+        </header>
+
+        <div class="ast-grid-2">
+          <ui-checkbox
+            [checked]="isCodGloballyEnabled()"
+            [label]="'admin.settings.cod.globalToggle' | transloco"
+            [description]="'admin.settings.cod.globalHint' | transloco"
+            (checkedChange)="isCodGloballyEnabled.set($event)"
+          />
+
+          <ui-field
+            [label]="'admin.settings.cod.ceilingLabel' | transloco"
+            [hint]="'admin.settings.cod.ceilingHint' | transloco"
+            [required]="true"
+          >
+            <bdi dir="ltr">
+              <ui-input
+                type="number"
+                dir="ltr"
+                inputmode="decimal"
+                [value]="codCeilingEgp()"
+                (valueChange)="codCeilingEgp.set($event)"
+              />
+            </bdi>
+          </ui-field>
+        </div>
+      </section>
+
+      <!-- 2. Artist Biography & Gallery Identity -->
+      <section class="ast-card">
+        <header class="ast-card__head">
+          <p class="gallery-eyebrow">{{ 'admin.settings.profile.eyebrow' | transloco }}</p>
+          <h2 class="ast-card__title font-display">
+            {{ 'admin.settings.profile.title' | transloco }}
+          </h2>
+        </header>
+
+        <div class="ast-grid-2">
+          <ui-field [label]="'admin.settings.profile.storeNameEn' | transloco" [required]="true">
+            <ui-input
+              dir="ltr"
+              [maxlength]="150"
+              [value]="storeNameEn()"
+              (valueChange)="storeNameEn.set($event)"
+            />
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.profile.storeNameAr' | transloco" [required]="true">
+            <ui-input
+              dir="rtl"
+              [maxlength]="150"
+              [value]="storeNameAr()"
+              (valueChange)="storeNameAr.set($event)"
+            />
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.profile.artistNameEn' | transloco">
+            <ui-input
+              dir="ltr"
+              [maxlength]="150"
+              [value]="artistNameEn()"
+              (valueChange)="artistNameEn.set($event)"
+            />
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.profile.artistNameAr' | transloco">
+            <ui-input
+              dir="rtl"
+              [maxlength]="150"
+              [value]="artistNameAr()"
+              (valueChange)="artistNameAr.set($event)"
+            />
+          </ui-field>
+        </div>
+
+        <ui-field [label]="'admin.settings.profile.logoUrl' | transloco">
+          <bdi dir="ltr">
+            <ui-input
+              type="url"
+              dir="ltr"
+              [maxlength]="500"
+              [value]="logoUrl()"
+              placeholder="https://..."
+              (valueChange)="logoUrl.set($event)"
+            />
+          </bdi>
+        </ui-field>
+
+        <div class="ast-grid-2">
+          <ui-field [label]="'admin.settings.profile.artistBioEn' | transloco">
+            <div dir="ltr">
+              <ui-textarea
+                [rows]="4"
+                [maxlength]="3000"
+                [showCount]="true"
+                [value]="artistBioEn()"
+                (valueChange)="artistBioEn.set($event)"
+              />
+            </div>
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.profile.artistBioAr' | transloco">
+            <div dir="rtl">
+              <ui-textarea
+                [rows]="4"
+                [maxlength]="3000"
+                [showCount]="true"
+                [value]="artistBioAr()"
+                (valueChange)="artistBioAr.set($event)"
+              />
+            </div>
+          </ui-field>
+        </div>
+      </section>
+
+      <!-- 3. Studio Contact & Social Links -->
+      <section class="ast-card">
+        <header class="ast-card__head">
+          <p class="gallery-eyebrow">{{ 'admin.settings.contact.eyebrow' | transloco }}</p>
+          <h2 class="ast-card__title font-display">
+            {{ 'admin.settings.contact.title' | transloco }}
+          </h2>
+        </header>
+
+        <div class="ast-grid-2">
+          <ui-field [label]="'admin.settings.contact.email' | transloco">
+            <bdi dir="ltr">
+              <ui-input
+                type="email"
+                dir="ltr"
+                [maxlength]="254"
+                [value]="contactEmail()"
+                placeholder="studio@wejdan.eg"
+                (valueChange)="contactEmail.set($event)"
+              />
+            </bdi>
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.contact.phone' | transloco">
+            <ui-phone-input [value]="contactPhone()" (valueChange)="contactPhone.set($event)" />
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.contact.whatsApp' | transloco">
+            <ui-phone-input [value]="whatsAppPhone()" (valueChange)="whatsAppPhone.set($event)" />
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.contact.instagram' | transloco">
+            <bdi dir="ltr">
+              <ui-input
+                type="url"
+                dir="ltr"
+                [maxlength]="500"
+                [value]="instagramUrl()"
+                placeholder="https://instagram.com/..."
+                (valueChange)="instagramUrl.set($event)"
+              />
+            </bdi>
+          </ui-field>
+
+          <ui-field [label]="'admin.settings.contact.facebook' | transloco">
+            <bdi dir="ltr">
+              <ui-input
+                type="url"
+                dir="ltr"
+                [maxlength]="500"
+                [value]="facebookUrl()"
+                placeholder="https://facebook.com/..."
+                (valueChange)="facebookUrl.set($event)"
+              />
+            </bdi>
+          </ui-field>
+        </div>
+      </section>
+
+      <!-- 4. Artwork Watermark Protection -->
+      <section class="ast-card">
+        <header class="ast-card__head">
+          <p class="gallery-eyebrow">{{ 'admin.settings.watermark.eyebrow' | transloco }}</p>
+          <h2 class="ast-card__title font-display">
+            {{ 'admin.settings.watermark.title' | transloco }}
+          </h2>
+        </header>
+
+        <ui-field
+          [label]="'admin.settings.watermark.textLabel' | transloco"
+          [hint]="'admin.settings.watermark.textHint' | transloco"
+          [required]="true"
+        >
+          <ui-input
+            dir="auto"
+            [maxlength]="120"
+            [value]="watermarkText()"
+            (valueChange)="watermarkText.set($event)"
+          />
+        </ui-field>
+      </section>
+
+      <div class="ast-actions">
+        <ui-button
+          variant="secondary"
+          size="md"
+          [disabled]="!isDirty() || store.saving()"
+          (pressed)="reset()"
+        >
+          <lucide-icon uiButtonStart [img]="ResetIcon" [size]="15" aria-hidden="true" />
+          {{ 'admin.settings.resetCta' | transloco }}
+        </ui-button>
+
+        <ui-button
+          type="submit"
+          variant="primary"
+          size="md"
+          [disabled]="!isDirty()"
+          [loading]="store.saving()"
+        >
+          <lucide-icon uiButtonStart [img]="SaveIcon" [size]="15" aria-hidden="true" />
+          {{ 'admin.settings.saveCta' | transloco }}
+        </ui-button>
+      </div>
+    </form>
+  }
+</section>

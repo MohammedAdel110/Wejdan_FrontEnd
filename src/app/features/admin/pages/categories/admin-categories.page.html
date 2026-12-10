@@ -1,0 +1,125 @@
+<section class="acat-page" [attr.aria-label]="'admin.categories.pageAria' | transloco">
+  <header class="acat-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.categories.eyebrow' | transloco }}</p>
+      <h1 class="acat-title font-display">{{ 'admin.categories.title' | transloco }}</h1>
+      <p class="acat-subtitle">{{ 'admin.categories.subtitle' | transloco }}</p>
+    </div>
+
+    <ui-button variant="primary" size="md" (pressed)="openCreate()">
+      <lucide-icon uiButtonStart [img]="PlusIcon" [size]="15" aria-hidden="true" />
+      {{ 'admin.categories.addCta' | transloco }}
+    </ui-button>
+  </header>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.categories.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else if (store.loading() && !store.initialized()) {
+    <div class="acat-skeleton">
+      <ui-skeleton height="3.5rem" />
+      <ui-skeleton height="3.5rem" />
+      <ui-skeleton height="3.5rem" />
+    </div>
+  } @else if (store.isEmpty()) {
+    <ui-empty-state
+      [title]="'admin.categories.emptyTitle' | transloco"
+      [description]="'admin.categories.emptyDesc' | transloco"
+    >
+      <ui-button variant="primary" size="sm" (pressed)="openCreate()">
+        {{ 'admin.categories.addCta' | transloco }}
+      </ui-button>
+    </ui-empty-state>
+  } @else {
+    <div class="acat-table-shell">
+      <p class="acat-reorder-hint">{{ 'admin.categories.reorderHint' | transloco }}</p>
+
+      <div
+        class="acat-list"
+        cdkDropList
+        [cdkDropListData]="store.categories()"
+        [cdkDropListDisabled]="store.reordering()"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (cat of store.categories(); track cat.id; let i = $index; let last = $last) {
+          <article class="acat-row" cdkDrag>
+            <div class="acat-row__lead">
+              <span
+                class="acat-handle"
+                cdkDragHandle
+                [attr.title]="'admin.categories.dragHandle' | transloco"
+              >
+                <lucide-icon [img]="GripIcon" [size]="16" aria-hidden="true" />
+              </span>
+
+              <div class="acat-order-btns">
+                <button
+                  type="button"
+                  class="acat-icon-btn"
+                  [disabled]="i === 0 || store.reordering()"
+                  [attr.aria-label]="'admin.categories.moveUp' | transloco: { name: cat.nameEn }"
+                  (click)="moveRow(i, -1)"
+                >
+                  <lucide-icon [img]="UpIcon" [size]="14" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  class="acat-icon-btn"
+                  [disabled]="last || store.reordering()"
+                  [attr.aria-label]="'admin.categories.moveDown' | transloco: { name: cat.nameEn }"
+                  (click)="moveRow(i, 1)"
+                >
+                  <lucide-icon [img]="DownIcon" [size]="14" aria-hidden="true" />
+                </button>
+              </div>
+
+              <span class="acat-pos tabular-nums">
+                <bdi dir="ltr">#{{ i + 1 }}</bdi>
+              </span>
+            </div>
+
+            <div class="acat-row__names">
+              <strong class="acat-name-en" dir="ltr">{{ cat.nameEn }}</strong>
+              <span class="acat-name-ar" dir="rtl">{{ cat.nameAr }}</span>
+              <span class="acat-slug tabular-nums">
+                <bdi dir="ltr">/{{ cat.slug }}</bdi>
+              </span>
+            </div>
+
+            <div class="acat-row__meta">
+              <ui-badge [variant]="cat.isActive ? 'success' : 'neutral'" size="sm" [dot]="true">
+                {{ (cat.isActive ? 'common.active' : 'common.inactive') | transloco }}
+              </ui-badge>
+            </div>
+
+            <div class="acat-row__actions">
+              <ui-button variant="secondary" size="sm" (pressed)="openEdit(cat)">
+                <lucide-icon uiButtonStart [img]="EditIcon" [size]="13" aria-hidden="true" />
+                {{ 'common.edit' | transloco }}
+              </ui-button>
+
+              <button
+                type="button"
+                class="acat-icon-btn acat-icon-btn--danger"
+                [disabled]="store.deletingId() === cat.id"
+                [attr.aria-label]="'admin.categories.deleteAria' | transloco: { name: cat.nameEn }"
+                (click)="confirmDelete(cat)"
+              >
+                <lucide-icon [img]="TrashIcon" [size]="14" aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  }
+
+  <app-admin-category-modal
+    [open]="modalOpen()"
+    [category]="editingCategory()"
+    (openChange)="modalOpen.set($event)"
+  />
+</section>

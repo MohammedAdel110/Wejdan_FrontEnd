@@ -1,0 +1,278 @@
+<section class="aal-page" [attr.aria-label]="'admin.artworks.list.pageAria' | transloco">
+  <header class="aal-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.artworks.list.eyebrow' | transloco }}</p>
+      <h1 class="aal-title font-display">{{ 'admin.artworks.list.title' | transloco }}</h1>
+      <p class="aal-subtitle">{{ 'admin.artworks.list.subtitle' | transloco }}</p>
+    </div>
+
+    <a class="aal-new-btn" [routerLink]="language.link('admin', 'artworks', 'new')">
+      <lucide-icon [img]="PlusIcon" [size]="15" aria-hidden="true" />
+      <span>{{ 'admin.artworks.list.newCta' | transloco }}</span>
+    </a>
+  </header>
+
+  <section class="aal-filters" [attr.aria-label]="'admin.artworks.list.filtersAria' | transloco">
+    <div class="aal-filters__grid">
+      <div class="aal-field aal-field--search">
+        <label class="aal-label" for="admin-artwork-search">
+          {{ 'admin.artworks.list.searchLabel' | transloco }}
+        </label>
+        <ui-input
+          inputId="admin-artwork-search"
+          type="search"
+          dir="auto"
+          [placeholder]="'admin.artworks.list.searchPlaceholder' | transloco"
+          [value]="searchText()"
+          (valueChange)="onSearchInput($event)"
+        >
+          <lucide-icon uiInputStart [img]="SearchIcon" [size]="15" aria-hidden="true" />
+        </ui-input>
+      </div>
+
+      <div class="aal-field">
+        <label class="aal-label" for="admin-artwork-status">
+          {{ 'admin.artworks.list.colStatus' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-artwork-status"
+          [options]="statusOptions()"
+          [value]="selectedStatus()"
+          (valueChange)="onFilterChange('publicationStatus', $event)"
+        />
+      </div>
+
+      <div class="aal-field">
+        <label class="aal-label" for="admin-artwork-category">
+          {{ 'admin.artworks.list.colCategory' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-artwork-category"
+          [options]="categoryOptions()"
+          [value]="selectedCategoryId()"
+          (valueChange)="onFilterChange('categoryId', $event)"
+        />
+      </div>
+
+      <div class="aal-field">
+        <label class="aal-label" for="admin-artwork-medium">
+          {{ 'admin.artworks.list.colMedium' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-artwork-medium"
+          [options]="mediumOptions()"
+          [value]="selectedMediumId()"
+          (valueChange)="onFilterChange('mediumId', $event)"
+        />
+      </div>
+
+      <div class="aal-field">
+        <label class="aal-label" for="admin-artwork-edition">
+          {{ 'admin.artworks.list.colEdition' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-artwork-edition"
+          [options]="editionOptions()"
+          [value]="selectedEditionType()"
+          (valueChange)="onFilterChange('editionType', $event)"
+        />
+      </div>
+    </div>
+
+    @if (activeChips().length > 0) {
+      <div class="aal-chips">
+        @for (chip of activeChips(); track chip.key) {
+          <button type="button" class="aal-chip" (click)="clearChip(chip.key)">
+            <span>{{ chip.label }}</span>
+            <lucide-icon [img]="CloseIcon" [size]="12" aria-hidden="true" />
+          </button>
+        }
+
+        <ui-button variant="ghost" size="sm" (pressed)="resetAllFilters()">
+          {{ 'admin.artworks.list.resetFilters' | transloco }}
+        </ui-button>
+      </div>
+    }
+  </section>
+
+  @if (store.listError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.artworks.list.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loadingList()"
+      [empty]="store.isListEmpty()"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="6"
+      [skeletonCols]="8"
+      [caption]="'admin.artworks.list.tableCaption' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'admin.artworks.list.colArtwork' | transloco }}</th>
+        <th scope="col">{{ 'admin.artworks.list.colTaxonomy' | transloco }}</th>
+        <th scope="col">{{ 'admin.artworks.list.colEdition' | transloco }}</th>
+        <th scope="col">{{ 'admin.artworks.list.colPrice' | transloco }}</th>
+        <th scope="col">{{ 'admin.artworks.list.colStatus' | transloco }}</th>
+        <th scope="col">{{ 'admin.artworks.list.colCuration' | transloco }}</th>
+        <th scope="col">{{ 'admin.artworks.list.colActions' | transloco }}</th>
+      </tr>
+
+      <ng-container uiTableBody>
+        @for (art of store.artworks(); track art.id) {
+          <tr>
+            <td>
+              <div class="aal-art-cell">
+                <div class="aal-thumb">
+                  @if (art.coverThumbUrl) {
+                    <img
+                      class="aal-thumb__img no-rtl-flip"
+                      [src]="art.coverThumbUrl"
+                      [alt]="
+                        language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr
+                      "
+                      loading="lazy"
+                    />
+                  }
+                </div>
+
+                <div class="aal-art-meta">
+                  <a
+                    class="aal-art-title"
+                    [routerLink]="language.link('admin', 'artworks', art.id)"
+                  >
+                    {{ language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr }}
+                  </a>
+                  <span class="aal-art-sub">
+                    {{ language.isRtl() ? art.titleEn : art.titleAr }}
+                  </span>
+                  <span class="aal-slug tabular-nums">
+                    <bdi dir="ltr">/{{ art.slug }}</bdi>
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="aal-stack">
+                <span>{{ language.isRtl() ? art.categoryNameAr : art.categoryNameEn }}</span>
+                <span class="aal-muted">{{
+                  language.isRtl() ? art.mediumNameAr : art.mediumNameEn
+                }}</span>
+              </div>
+            </td>
+
+            <td>
+              <div class="aal-stack">
+                <ui-badge variant="neutral" size="sm">
+                  {{ edKey(art.editionType) | transloco }}
+                </ui-badge>
+                <ui-badge [variant]="availVariant(art.availability)" size="sm" [dot]="true">
+                  {{ availKey(art.availability) | transloco }}
+                </ui-badge>
+              </div>
+            </td>
+
+            <td class="aal-nowrap tabular-nums">
+              <div class="aal-stack">
+                <strong
+                  ><bdi dir="ltr">{{ art.basePrice | money }}</bdi></strong
+                >
+                <span class="aal-muted">
+                  <bdi dir="ltr">{{ art.widthCm }} × {{ art.heightCm }} cm</bdi>
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <div class="aal-stack">
+                <ui-badge [variant]="pubVariant(art.publicationStatus)" size="sm" [dot]="true">
+                  {{ pubKey(art.publicationStatus) | transloco }}
+                </ui-badge>
+                <span class="aal-muted tabular-nums">
+                  <bdi dir="ltr"
+                    >{{ art.mediaCount }} {{ 'admin.artworks.list.imagesUnit' | transloco }}</bdi
+                  >
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <div class="aal-flags">
+                @if (art.isFeaturedHero) {
+                  <ui-badge variant="info" size="sm">
+                    <lucide-icon [img]="StarIcon" [size]="11" aria-hidden="true" />
+                    {{ 'admin.artworks.list.heroFlag' | transloco }}
+                  </ui-badge>
+                }
+                @if (art.isHighlight) {
+                  <ui-badge variant="success" size="sm">
+                    <lucide-icon [img]="SparklesIcon" [size]="11" aria-hidden="true" />
+                    {{ 'admin.artworks.list.highlightFlag' | transloco }}
+                  </ui-badge>
+                }
+                @if (!art.isFeaturedHero && !art.isHighlight) {
+                  <span class="aal-muted">—</span>
+                }
+              </div>
+            </td>
+
+            <td>
+              <div class="aal-actions">
+                <a
+                  class="aal-action-link"
+                  [routerLink]="language.link('admin', 'artworks', art.id)"
+                >
+                  {{ 'common.edit' | transloco }}
+                </a>
+                @if (art.publicationStatus === PublicationStatus.Published) {
+                  <a
+                    class="aal-action-icon"
+                    [routerLink]="language.link('artworks', art.slug)"
+                    [attr.title]="'admin.artworks.list.viewStorefront' | transloco"
+                    [attr.aria-label]="'admin.artworks.list.viewStorefront' | transloco"
+                  >
+                    <lucide-icon [img]="ExternalIcon" [size]="14" aria-hidden="true" />
+                  </a>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </ng-container>
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [compact]="true"
+          [title]="'admin.artworks.list.emptyTitle' | transloco"
+          [description]="'admin.artworks.list.emptyDesc' | transloco"
+        >
+          @if (activeChips().length > 0) {
+            <ui-button variant="secondary" size="sm" (pressed)="resetAllFilters()">
+              {{ 'admin.artworks.list.resetFilters' | transloco }}
+            </ui-button>
+          } @else {
+            <a class="aal-new-btn" [routerLink]="language.link('admin', 'artworks', 'new')">
+              {{ 'admin.artworks.list.newCta' | transloco }}
+            </a>
+          }
+        </ui-empty-state>
+      </div>
+
+      @if (store.totalCount() > 0) {
+        <ui-pagination
+          uiTableFooter
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 20, 50]"
+          [disabled]="store.loadingList()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      }
+    </ui-table>
+  }
+</section>

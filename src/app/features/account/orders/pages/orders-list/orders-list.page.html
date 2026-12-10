@@ -1,0 +1,174 @@
+<section class="ord-page" [attr.aria-label]="'orders.list.pageAria' | transloco">
+  <header class="ord-header">
+    <div class="ord-header__copy">
+      <p class="gallery-eyebrow">{{ 'orders.list.eyebrow' | transloco }}</p>
+      <h1 class="ord-header__title font-display">{{ 'orders.list.title' | transloco }}</h1>
+      <p class="ord-header__subtitle">{{ 'orders.list.subtitle' | transloco }}</p>
+    </div>
+
+    <a class="ord-explore-link" [routerLink]="language.link('store')">
+      <lucide-icon [img]="BagIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true" />
+      <span>{{ 'orders.list.browseStore' | transloco }}</span>
+    </a>
+  </header>
+
+  <div class="ord-tabs" role="tablist" [attr.aria-label]="'orders.filters.ariaLabel' | transloco">
+    @for (tab of filterTabs; track tab.id) {
+      <button
+        type="button"
+        role="tab"
+        class="ord-tab"
+        [class.is-active]="store.filterTab() === tab.id"
+        [attr.aria-selected]="store.filterTab() === tab.id"
+        (click)="selectTab(tab.id)"
+      >
+        {{ tab.labelKey | transloco }}
+      </button>
+    }
+  </div>
+
+  @if (store.loadingList() && !store.listInitialized()) {
+    <div class="ord-list" aria-busy="true">
+      @for (idx of [1, 2, 3]; track idx) {
+        <div class="ord-skeleton">
+          <div class="ord-skeleton__top">
+            <ui-skeleton variant="text" width="11rem" height="1.125rem" />
+            <ui-skeleton variant="rect" width="6rem" height="1.5rem" />
+          </div>
+          <ui-skeleton variant="text" width="65%" height="0.875rem" />
+          <ui-skeleton variant="text" width="40%" height="0.875rem" />
+        </div>
+      }
+    </div>
+  } @else if (store.listError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'orders.list.errorTitle' | transloco"
+      (retry)="retry()"
+    />
+  } @else if (store.isListEmpty()) {
+    <ui-empty-state
+      [eyebrow]="'orders.list.eyebrow' | transloco"
+      [title]="
+        (store.filterTab() === 'all' ? 'orders.list.emptyTitle' : 'orders.list.emptyFilteredTitle')
+          | transloco
+      "
+      [description]="
+        (store.filterTab() === 'all' ? 'orders.list.emptyDesc' : 'orders.list.emptyFilteredDesc')
+          | transloco
+      "
+    >
+      <lucide-icon uiEmptyIcon [img]="PackageIcon" [size]="22" [strokeWidth]="1.5" />
+      @if (store.filterTab() === 'all') {
+        <a class="ord-cta-btn" [routerLink]="language.link('store')">
+          {{ 'orders.list.exploreCta' | transloco }}
+        </a>
+      } @else {
+        <ui-button variant="secondary" size="sm" (pressed)="selectTab('all')">
+          {{ 'orders.filters.viewAll' | transloco }}
+        </ui-button>
+      }
+    </ui-empty-state>
+  } @else {
+    <ul class="ord-list" [attr.aria-label]="'orders.list.listAria' | transloco">
+      @for (order of store.orders(); track order.id) {
+        <li class="ord-card">
+          <a class="ord-card__link" [routerLink]="language.link('account', 'orders', order.id)">
+            <div class="ord-card__top">
+              <div class="ord-card__identity">
+                <span class="ord-card__number tabular-nums">
+                  <bdi appBdi>{{ order.orderNumber }}</bdi>
+                </span>
+                <ui-badge [variant]="order.type === OrderType.Commission ? 'info' : 'neutral'">
+                  @if (order.type === OrderType.Commission) {
+                    <lucide-icon
+                      [img]="PaletteIcon"
+                      [size]="12"
+                      [strokeWidth]="1.6"
+                      aria-hidden="true"
+                    />
+                  }
+                  <span>{{ typeKey(order.type) | transloco }}</span>
+                </ui-badge>
+              </div>
+
+              <div class="ord-card__badges">
+                <ui-badge [variant]="statusVariant(order.status)" [dot]="true">
+                  {{ statusKey(order.status) | transloco }}
+                </ui-badge>
+                <ui-badge [variant]="paymentVariant(order.paymentStatus)">
+                  {{ paymentKey(order.paymentStatus) | transloco }}
+                </ui-badge>
+              </div>
+            </div>
+
+            <div class="ord-card__meta">
+              <time class="ord-card__date" [attr.datetime]="order.createdAtUtc">
+                {{ order.createdAtUtc | cairoDate: 'datetime' }}
+              </time>
+              <span class="ord-card__sep" aria-hidden="true">·</span>
+              <span class="ord-card__items tabular-nums">
+                {{
+                  order.itemCount === 1
+                    ? ('orders.list.itemSingle' | transloco)
+                    : ('orders.list.itemCount' | transloco: { count: order.itemCount })
+                }}
+              </span>
+              <span class="ord-card__sep" aria-hidden="true">·</span>
+              <span class="ord-card__gov">
+                {{ language.isRtl() ? order.governorateNameAr : order.governorateNameEn }}
+              </span>
+            </div>
+
+            <div class="ord-card__bottom">
+              <div class="ord-card__amounts">
+                <div class="ord-card__total">
+                  <span class="ord-card__total-label">{{ 'orders.list.total' | transloco }}</span>
+                  <span class="ord-card__total-value tabular-nums">
+                    <bdi appBdi>{{ order.total | money }}</bdi>
+                  </span>
+                </div>
+
+                @if (order.balanceDue > 0 && order.status !== OrderStatus.Cancelled) {
+                  <span class="ord-card__balance-pill tabular-nums">
+                    <lucide-icon
+                      [img]="CardIcon"
+                      [size]="13"
+                      [strokeWidth]="1.6"
+                      aria-hidden="true"
+                    />
+                    <span>{{ 'orders.list.balanceDue' | transloco }}:</span>
+                    <bdi appBdi>{{ order.balanceDue | money }}</bdi>
+                  </span>
+                }
+              </div>
+
+              <span class="ord-card__action">
+                <span>{{ 'orders.list.viewOrder' | transloco }}</span>
+                <lucide-icon
+                  [img]="ArrowIcon"
+                  [size]="15"
+                  [strokeWidth]="1.6"
+                  class="icon-directional"
+                  aria-hidden="true"
+                />
+              </span>
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+
+    @if (store.totalCount() > store.pageSize()) {
+      <div class="ord-pagination">
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [disabled]="store.loadingList()"
+          (pageChange)="onPageChange($event)"
+        />
+      </div>
+    }
+  }
+</section>

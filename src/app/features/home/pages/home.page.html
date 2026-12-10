@@ -1,0 +1,63 @@
+<div class="home-page">
+  <!-- Conditional Active Scheduled Announcement Banner -->
+  @if (store.activeBanner(); as banner) {
+    <div class="home-banner" role="region" [attr.aria-label]="'home.banner.label' | transloco">
+      <div class="gallery-container home-banner__inner">
+        <span class="home-banner__dot" aria-hidden="true"></span>
+        <p class="home-banner__text">{{ banner.text }}</p>
+        @if (banner.linkUrl; as linkUrl) {
+          @if (isExternalLink(linkUrl)) {
+            <a class="home-banner__link" [href]="linkUrl" target="_blank" rel="noopener noreferrer">
+              <span>{{ 'home.banner.explore' | transloco }}</span>
+              <span class="icon-directional" aria-hidden="true">
+                <lucide-icon [img]="ArrowIcon" [size]="14" [strokeWidth]="1.6" />
+              </span>
+            </a>
+          } @else {
+            <a class="home-banner__link" [routerLink]="resolveBannerRoute(linkUrl)">
+              <span>{{ 'home.banner.explore' | transloco }}</span>
+              <span class="icon-directional" aria-hidden="true">
+                <lucide-icon [img]="ArrowIcon" [size]="14" [strokeWidth]="1.6" />
+              </span>
+            </a>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Section 1: Cinematic Full-Viewport Hero -->
+  <app-home-hero
+    [artworks]="store.heroArtworks()"
+    [loading]="store.loading()"
+    [hasBanner]="!!store.activeBanner()"
+  />
+
+  <!-- Graceful Inline API Error Recovery (if backend is unreachable) -->
+  @if (store.error(); as err) {
+    <section class="home-error-wrap">
+      <div class="gallery-container">
+        <ui-error-state [error]="err" (retry)="store.reload()" />
+      </div>
+    </section>
+  }
+
+  <!-- Section 2: Curated Highlights Exhibition (Dark-Room Contrast Band) -->
+  <app-home-highlights [artworks]="store.highlights()" [loading]="store.loading()" />
+
+  <!-- Section 3: Highlighted Promo Code Showcase (Conditional) -->
+  <app-home-promo-band
+    [codes]="store.promotedCodes()"
+    [copiedCode]="store.copiedCode()"
+    (copyRequested)="store.copyPromoCode($event)"
+  />
+
+  <!-- Section 4: The Artist & Atelier Story (Warm Alabaster Split Editorial) -->
+  <app-home-artist-story [storeIntro]="store.storeIntro()" />
+
+  <!-- Section 5: Bespoke Commissions Atelier Band (#013058 Deep Prussian Ink) -->
+  <app-home-commissions-band />
+
+  <!-- Section 6: Browse by Category Architectural Index -->
+  <app-home-categories [categories]="store.categories()" />
+</div>

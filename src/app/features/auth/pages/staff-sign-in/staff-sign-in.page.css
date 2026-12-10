@@ -1,0 +1,211 @@
+.staff-auth-stage {
+  padding-block: clamp(2.5rem, 6vw, 5.5rem) clamp(3.5rem, 8vw, 6.5rem);
+  background-color: var(--bg);
+}
+
+.staff-auth-stage__container {
+  display: flex;
+  justify-content: center;
+}
+
+.staff-card {
+  inline-size: 100%;
+  max-inline-size: 31rem;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.staff-card__ribbon {
+  block-size: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--brand-ribbon-deep),
+    var(--brand-ribbon),
+    var(--brand-ribbon-mist)
+  );
+}
+
+.staff-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-8) var(--space-6);
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.staff-card__top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+}
+
+.staff-card__title {
+  font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.staff-card__subtitle {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.staff-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-block: var(--space-8);
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.staff-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-xs);
+  color: var(--danger);
+}
+
+.staff-alert--lockout {
+  background-color: var(--warning-soft);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+.staff-alert__icon {
+  flex-shrink: 0;
+  margin-block-start: 0.125rem;
+}
+
+.staff-alert__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.staff-alert__text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.staff-alert__countdown {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--warning);
+}
+
+.staff-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.password-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-fast) var(--ease-gallery);
+}
+
+.password-toggle-btn:hover {
+  color: var(--ink);
+}
+
+.staff-account-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  background-color: var(--brand-ribbon-soft);
+  border: 1px solid var(--brand-ribbon-border);
+  border-radius: var(--radius-xs);
+  color: var(--brand-ribbon-deep);
+}
+
+.staff-account-pill__email {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.otp-bdi-wrap {
+  display: block;
+  unicode-bidi: isolate;
+}
+
+.staff-twofactor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-start: var(--space-2);
+}
+
+.staff-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-ribbon-deep);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-gallery);
+}
+
+.staff-text-btn:hover {
+  color: var(--brand-ribbon);
+  text-decoration: underline;
+}
+
+.staff-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+  background-color: var(--surface);
+}
+
+.staff-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-gallery);
+}
+
+.staff-back-link:hover {
+  color: var(--brand-ribbon);
+}

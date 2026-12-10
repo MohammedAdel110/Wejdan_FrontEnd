@@ -1,0 +1,114 @@
+<section class="auth-stage" [attr.aria-label]="'auth.customer.pageAria' | transloco">
+  <div class="gallery-container auth-stage__container">
+    <article class="auth-card">
+      <header class="auth-card__header">
+        <div class="auth-card__brand">
+          <app-brand-logo size="sm" />
+        </div>
+        <p class="gallery-eyebrow">{{ 'auth.customer.eyebrow' | transloco }}</p>
+        <h1 class="auth-card__title font-display">{{ 'auth.customer.title' | transloco }}</h1>
+        <p class="auth-card__subtitle">{{ 'auth.customer.subtitle' | transloco }}</p>
+      </header>
+
+      <hr class="gallery-hairline" />
+
+      <div class="auth-card__body">
+        @if (errorMessage(); as error) {
+          <div class="auth-alert" role="alert" aria-live="polite">
+            <lucide-icon
+              class="auth-alert__icon"
+              [img]="AlertIcon"
+              [size]="18"
+              [strokeWidth]="1.6"
+              aria-hidden="true"
+            />
+            <div class="auth-alert__content">
+              <p class="auth-alert__text">{{ error }}</p>
+              @if (isStaffHint()) {
+                <a class="auth-alert__link" [routerLink]="language.link('staff', 'sign-in')">
+                  <span>{{ 'auth.customer.goToStaffPortal' | transloco }}</span>
+                  <span class="icon-directional" aria-hidden="true">
+                    <lucide-icon [img]="ArrowIcon" [size]="14" [strokeWidth]="1.6" />
+                  </span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+
+        @if (verifying()) {
+          <div class="auth-verifying" role="status" aria-live="polite">
+            <span class="auth-verifying__spinner" aria-hidden="true"></span>
+            <div>
+              <p class="auth-verifying__title">{{ 'auth.customer.verifyingTitle' | transloco }}</p>
+              <p class="auth-verifying__hint">{{ 'auth.customer.verifyingHint' | transloco }}</p>
+            </div>
+          </div>
+        }
+
+        <div class="auth-gis-region" [class.is-hidden]="verifying() || gisStatus() !== 'ready'">
+          <div
+            #googleBtnHost
+            class="auth-gis-host"
+            [attr.aria-label]="'auth.customer.googleButtonAria' | transloco"
+          ></div>
+        </div>
+
+        @if (!verifying() && gisStatus() === 'loading') {
+          <div class="auth-gis-placeholder" aria-hidden="true">
+            <span class="auth-verifying__spinner"></span>
+            <span>{{ 'auth.customer.loadingGoogle' | transloco }}</span>
+          </div>
+        }
+
+        @if (!verifying() && gisStatus() === 'not-configured') {
+          <div class="auth-fallback-box" role="status">
+            <p class="auth-fallback-box__title">
+              {{ 'auth.customer.googleNotConfiguredTitle' | transloco }}
+            </p>
+            <p class="auth-fallback-box__body">
+              {{ 'auth.customer.googleNotConfiguredBody' | transloco }}
+            </p>
+          </div>
+        }
+
+        @if (!verifying() && gisStatus() === 'load-failed') {
+          <div class="auth-fallback-box" role="alert">
+            <p class="auth-fallback-box__title">
+              {{ 'auth.customer.googleLoadFailedTitle' | transloco }}
+            </p>
+            <p class="auth-fallback-box__body">
+              {{ 'auth.customer.googleLoadFailedBody' | transloco }}
+            </p>
+            <ui-button variant="secondary" size="sm" (pressed)="retryGoogleLoad()">
+              {{ 'common.retry' | transloco }}
+            </ui-button>
+          </div>
+        }
+
+        <div class="auth-assurance">
+          <lucide-icon [img]="ShieldIcon" [size]="16" [strokeWidth]="1.5" aria-hidden="true" />
+          <p class="auth-assurance__text">{{ 'auth.customer.assuranceNote' | transloco }}</p>
+        </div>
+
+        <p class="auth-legal">
+          {{ 'auth.customer.privacyPrefix' | transloco }}
+          <a class="auth-legal__link" [routerLink]="language.link('privacy')">
+            {{ 'auth.customer.privacyLink' | transloco }}
+          </a>
+          {{ 'auth.customer.privacySuffix' | transloco }}
+        </p>
+      </div>
+
+      <hr class="gallery-hairline" />
+
+      <footer class="auth-card__footer">
+        <span class="auth-card__footer-label">{{ 'auth.customer.staffPrompt' | transloco }}</span>
+        <a class="auth-staff-link" [routerLink]="language.link('staff', 'sign-in')">
+          <lucide-icon [img]="LockIcon" [size]="14" [strokeWidth]="1.5" aria-hidden="true" />
+          <span>{{ 'auth.customer.staffPortalLink' | transloco }}</span>
+        </a>
+      </footer>
+    </article>
+  </div>
+</section>

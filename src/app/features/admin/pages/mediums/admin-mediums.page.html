@@ -1,0 +1,114 @@
+<section class="amed-page" [attr.aria-label]="'admin.mediums.pageAria' | transloco">
+  <header class="amed-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.mediums.eyebrow' | transloco }}</p>
+      <h1 class="amed-title font-display">{{ 'admin.mediums.title' | transloco }}</h1>
+      <p class="amed-subtitle">{{ 'admin.mediums.subtitle' | transloco }}</p>
+    </div>
+
+    <ui-button variant="primary" size="md" (pressed)="openCreate()">
+      <lucide-icon uiButtonStart [img]="PlusIcon" [size]="15" aria-hidden="true" />
+      {{ 'admin.mediums.addCta' | transloco }}
+    </ui-button>
+  </header>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.mediums.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else if (store.loading() && !store.initialized()) {
+    <div class="amed-skeleton">
+      <ui-skeleton height="3.25rem" />
+      <ui-skeleton height="3.25rem" />
+      <ui-skeleton height="3.25rem" />
+    </div>
+  } @else if (store.isEmpty()) {
+    <ui-empty-state
+      [title]="'admin.mediums.emptyTitle' | transloco"
+      [description]="'admin.mediums.emptyDesc' | transloco"
+    >
+      <ui-button variant="primary" size="sm" (pressed)="openCreate()">
+        {{ 'admin.mediums.addCta' | transloco }}
+      </ui-button>
+    </ui-empty-state>
+  } @else {
+    <div class="amed-shell">
+      <div
+        class="amed-list"
+        cdkDropList
+        [cdkDropListData]="store.mediums()"
+        [cdkDropListDisabled]="store.reordering()"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (med of store.mediums(); track med.id; let i = $index; let last = $last) {
+          <article class="amed-row" cdkDrag>
+            <div class="amed-row__lead">
+              <span
+                class="amed-handle"
+                cdkDragHandle
+                [attr.title]="'admin.categories.dragHandle' | transloco"
+              >
+                <lucide-icon [img]="GripIcon" [size]="16" aria-hidden="true" />
+              </span>
+
+              <div class="amed-order-btns">
+                <button
+                  type="button"
+                  class="amed-icon-btn"
+                  [disabled]="i === 0 || store.reordering()"
+                  [attr.aria-label]="'admin.mediums.moveUp' | transloco: { name: med.nameEn }"
+                  (click)="moveRow(i, -1)"
+                >
+                  <lucide-icon [img]="UpIcon" [size]="14" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  class="amed-icon-btn"
+                  [disabled]="last || store.reordering()"
+                  [attr.aria-label]="'admin.mediums.moveDown' | transloco: { name: med.nameEn }"
+                  (click)="moveRow(i, 1)"
+                >
+                  <lucide-icon [img]="DownIcon" [size]="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div class="amed-row__names">
+              <strong class="amed-name-en" dir="ltr">{{ med.nameEn }}</strong>
+              <span class="amed-name-ar" dir="rtl">{{ med.nameAr }}</span>
+            </div>
+
+            <ui-badge [variant]="med.isActive ? 'success' : 'neutral'" size="sm" [dot]="true">
+              {{ (med.isActive ? 'common.active' : 'common.inactive') | transloco }}
+            </ui-badge>
+
+            <div class="amed-row__actions">
+              <ui-button variant="secondary" size="sm" (pressed)="openEdit(med)">
+                <lucide-icon uiButtonStart [img]="EditIcon" [size]="13" aria-hidden="true" />
+                {{ 'common.edit' | transloco }}
+              </ui-button>
+
+              <button
+                type="button"
+                class="amed-icon-btn amed-icon-btn--danger"
+                [disabled]="store.deletingId() === med.id"
+                [attr.aria-label]="'admin.mediums.deleteAria' | transloco: { name: med.nameEn }"
+                (click)="confirmDelete(med)"
+              >
+                <lucide-icon [img]="TrashIcon" [size]="14" aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  }
+
+  <app-admin-medium-modal
+    [open]="modalOpen()"
+    [medium]="editingMedium()"
+    (openChange)="modalOpen.set($event)"
+  />
+</section>

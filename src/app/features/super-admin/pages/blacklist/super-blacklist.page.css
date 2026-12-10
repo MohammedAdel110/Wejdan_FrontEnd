@@ -1,0 +1,141 @@
+.bl-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 82rem;
+}
+
+.bl-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.bl-header__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.bl-header__title {
+  margin: 0;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.bl-header__subtitle {
+  margin: 0;
+  max-inline-size: 46rem;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.bl-header__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.bl-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 15rem;
+  max-inline-size: 26rem;
+}
+
+.bl-search ui-input {
+  flex: 1 1 11rem;
+}
+
+.bl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.bl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bl-chip {
+  min-block-size: 2.125rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bl-chip:hover {
+  color: var(--ink);
+  border-color: var(--sand-strong);
+}
+
+.bl-chip.is-active {
+  background-color: var(--brand-ribbon-soft);
+  border-color: var(--brand-ribbon-border);
+  color: var(--brand-ribbon-deep);
+}
+
+.bl-value-cell {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.bl-reason-cell {
+  max-inline-size: 24rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.bl-nowrap {
+  white-space: nowrap;
+}
+
+.bl-muted {
+  color: var(--ink-muted);
+}
+
+.bl-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bl-form-error {
+  margin: 0;
+  padding: var(--space-3);
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-xs);
+  color: var(--danger);
+  font-size: 0.8125rem;
+}

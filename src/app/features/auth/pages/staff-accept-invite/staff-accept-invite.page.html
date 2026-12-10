@@ -1,0 +1,349 @@
+<section class="invite-stage" [attr.aria-label]="'auth.invite.pageAria' | transloco">
+  <div class="gallery-container invite-stage__container">
+    <article class="invite-card" [class.invite-card--wide]="enrollment() !== null">
+      <div class="invite-card__ribbon" aria-hidden="true"></div>
+
+      <header class="invite-card__header">
+        <div class="invite-card__top-row">
+          <app-brand-logo size="sm" />
+          <ui-badge [variant]="enrollment() ? 'success' : 'info'" size="sm">
+            {{
+              enrollment()
+                ? ('auth.invite.step2Badge' | transloco)
+                : ('auth.invite.step1Badge' | transloco)
+            }}
+          </ui-badge>
+        </div>
+
+        <p class="gallery-eyebrow">{{ 'auth.invite.eyebrow' | transloco }}</p>
+        <h1 class="invite-card__title font-display">
+          {{
+            enrollment()
+              ? ('auth.invite.enrollTitle' | transloco)
+              : ('auth.invite.title' | transloco)
+          }}
+        </h1>
+        <p class="invite-card__subtitle">
+          {{
+            enrollment()
+              ? ('auth.invite.enrollSubtitle' | transloco)
+              : ('auth.invite.subtitle' | transloco)
+          }}
+        </p>
+      </header>
+
+      <hr class="gallery-hairline" />
+
+      <div class="invite-card__body">
+        @if (!enrollment()) {
+          @if (errorMessage(); as error) {
+            <div class="invite-alert" role="alert" aria-live="polite">
+              <lucide-icon
+                class="invite-alert__icon"
+                [img]="AlertIcon"
+                [size]="18"
+                [strokeWidth]="1.6"
+                aria-hidden="true"
+              />
+              <p class="invite-alert__text">{{ error }}</p>
+            </div>
+          }
+
+          <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="submitInvite()">
+            @if (!hasUrlToken()) {
+              <ui-field
+                [label]="'auth.invite.tokenLabel' | transloco"
+                [required]="true"
+                [hint]="'auth.invite.tokenHint' | transloco"
+                [error]="getTokenError()"
+              >
+                <bdi dir="ltr" class="bdi-block">
+                  <ui-input
+                    type="text"
+                    name="inviteToken"
+                    dir="ltr"
+                    autocomplete="off"
+                    [placeholder]="'auth.invite.tokenPlaceholder' | transloco"
+                    formControlName="token"
+                  />
+                </bdi>
+              </ui-field>
+            } @else {
+              <div class="invite-token-banner">
+                <lucide-icon
+                  [img]="CheckCircleIcon"
+                  [size]="16"
+                  [strokeWidth]="1.6"
+                  aria-hidden="true"
+                />
+                <span>{{ 'auth.invite.tokenDetected' | transloco }}</span>
+              </div>
+            }
+
+            <ui-field
+              [label]="'auth.invite.fullNameLabel' | transloco"
+              [hint]="'auth.invite.fullNameHint' | transloco"
+            >
+              <ui-input
+                type="text"
+                name="staffFullName"
+                autocomplete="name"
+                [maxlength]="150"
+                [placeholder]="'auth.invite.fullNamePlaceholder' | transloco"
+                formControlName="fullName"
+              />
+            </ui-field>
+
+            <ui-field
+              [label]="'auth.invite.passwordLabel' | transloco"
+              [required]="true"
+              [error]="getPasswordError()"
+            >
+              <ui-input
+                [type]="showPassword() ? 'text' : 'password'"
+                name="newStaffPassword"
+                dir="ltr"
+                autocomplete="new-password"
+                [maxlength]="128"
+                [placeholder]="'auth.invite.passwordPlaceholder' | transloco"
+                formControlName="password"
+              >
+                <button
+                  uiInputEnd
+                  type="button"
+                  class="icon-toggle-btn"
+                  [attr.aria-label]="
+                    showPassword()
+                      ? ('auth.staff.hidePassword' | transloco)
+                      : ('auth.staff.showPassword' | transloco)
+                  "
+                  (click)="showPassword.set(!showPassword())"
+                >
+                  <lucide-icon
+                    [img]="showPassword() ? EyeOffIcon : EyeIcon"
+                    [size]="17"
+                    [strokeWidth]="1.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              </ui-input>
+            </ui-field>
+
+            <ul
+              class="pw-checklist"
+              [attr.aria-label]="'auth.invite.passwordRulesAria' | transloco"
+            >
+              <li class="pw-checklist__item" [class.is-met]="passwordChecks().minLength">
+                <lucide-icon [img]="CheckIcon" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                <span>{{ 'auth.invite.ruleMinLength' | transloco }}</span>
+              </li>
+              <li class="pw-checklist__item" [class.is-met]="passwordChecks().hasUpper">
+                <lucide-icon [img]="CheckIcon" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                <span>{{ 'auth.invite.ruleUppercase' | transloco }}</span>
+              </li>
+              <li class="pw-checklist__item" [class.is-met]="passwordChecks().hasLower">
+                <lucide-icon [img]="CheckIcon" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                <span>{{ 'auth.invite.ruleLowercase' | transloco }}</span>
+              </li>
+              <li class="pw-checklist__item" [class.is-met]="passwordChecks().hasDigit">
+                <lucide-icon [img]="CheckIcon" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                <span>{{ 'auth.invite.ruleDigit' | transloco }}</span>
+              </li>
+            </ul>
+
+            <ui-field
+              [label]="'auth.invite.confirmPasswordLabel' | transloco"
+              [required]="true"
+              [error]="getConfirmPasswordError()"
+            >
+              <ui-input
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                name="confirmStaffPassword"
+                dir="ltr"
+                autocomplete="new-password"
+                [maxlength]="128"
+                [placeholder]="'auth.invite.confirmPasswordPlaceholder' | transloco"
+                formControlName="confirmPassword"
+              >
+                <button
+                  uiInputEnd
+                  type="button"
+                  class="icon-toggle-btn"
+                  [attr.aria-label]="
+                    showConfirmPassword()
+                      ? ('auth.staff.hidePassword' | transloco)
+                      : ('auth.staff.showPassword' | transloco)
+                  "
+                  (click)="showConfirmPassword.set(!showConfirmPassword())"
+                >
+                  <lucide-icon
+                    [img]="showConfirmPassword() ? EyeOffIcon : EyeIcon"
+                    [size]="17"
+                    [strokeWidth]="1.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              </ui-input>
+            </ui-field>
+
+            <ui-button
+              type="submit"
+              variant="primary"
+              size="lg"
+              [fullWidth]="true"
+              [loading]="submitting()"
+            >
+              <lucide-icon uiButtonStart [img]="ShieldIcon" [size]="16" aria-hidden="true" />
+              {{ 'auth.invite.activateButton' | transloco }}
+            </ui-button>
+          </form>
+        } @else if (enrollment(); as setup) {
+          <div class="enroll-account-bar">
+            <lucide-icon
+              [img]="CheckCircleIcon"
+              [size]="17"
+              [strokeWidth]="1.6"
+              aria-hidden="true"
+            />
+            <span>
+              {{ 'auth.invite.activatedFor' | transloco }}
+              <strong class="enroll-account-bar__email">
+                <bdi appBdi>{{ setup.email }}</bdi>
+              </strong>
+            </span>
+          </div>
+
+          <div class="enroll-grid">
+            <!-- Panel 1: Authenticator QR + Manual Key -->
+            <section class="enroll-panel">
+              <p class="gallery-eyebrow">{{ 'auth.invite.authenticatorEyebrow' | transloco }}</p>
+              <h2 class="enroll-panel__title font-display">
+                {{ 'auth.invite.scanQrTitle' | transloco }}
+              </h2>
+              <p class="enroll-panel__desc">{{ 'auth.invite.scanQrDesc' | transloco }}</p>
+
+              <div class="qr-stage">
+                @if (qrDataUrl(); as dataUrl) {
+                  <img
+                    class="qr-stage__img"
+                    [src]="dataUrl"
+                    width="208"
+                    height="208"
+                    [alt]="'auth.invite.qrAlt' | transloco"
+                  />
+                } @else if (qrLoading()) {
+                  <span class="qr-stage__loading">{{ 'common.loading' | transloco }}</span>
+                } @else {
+                  <span class="qr-stage__loading">
+                    {{ 'auth.invite.qrFallbackHint' | transloco }}
+                  </span>
+                }
+              </div>
+
+              <div class="manual-key-box">
+                <span class="manual-key-box__label">
+                  {{ 'auth.invite.manualKeyLabel' | transloco }}
+                </span>
+                <div class="manual-key-box__row">
+                  <code class="manual-key-box__code">
+                    <bdi appBdi>{{ setup.manualEntryKey }}</bdi>
+                  </code>
+                  <ui-button variant="secondary" size="sm" (pressed)="copyManualKey()">
+                    <lucide-icon
+                      uiButtonStart
+                      [img]="copiedSecret() ? CheckIcon : CopyIcon"
+                      [size]="14"
+                      aria-hidden="true"
+                    />
+                    {{
+                      copiedSecret()
+                        ? ('ui.errorState.copied' | transloco)
+                        : ('ui.errorState.copy' | transloco)
+                    }}
+                  </ui-button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Panel 2: One-Time Recovery Codes -->
+            <section class="enroll-panel">
+              <p class="gallery-eyebrow">{{ 'auth.invite.recoveryEyebrow' | transloco }}</p>
+              <h2 class="enroll-panel__title font-display">
+                {{ 'auth.invite.recoveryTitle' | transloco }}
+              </h2>
+              <p class="enroll-panel__desc">{{ 'auth.invite.recoveryDesc' | transloco }}</p>
+
+              <ul class="recovery-grid" [attr.aria-label]="'auth.invite.recoveryTitle' | transloco">
+                @for (code of setup.recoveryCodes; track code) {
+                  <li class="recovery-grid__item tabular-nums">
+                    <bdi appBdi>{{ code }}</bdi>
+                  </li>
+                }
+              </ul>
+
+              <div class="recovery-actions">
+                <ui-button variant="secondary" size="sm" (pressed)="copyRecoveryCodes()">
+                  <lucide-icon
+                    uiButtonStart
+                    [img]="copiedCodes() ? CheckIcon : CopyIcon"
+                    [size]="14"
+                    aria-hidden="true"
+                  />
+                  {{
+                    copiedCodes()
+                      ? ('auth.invite.codesCopiedShort' | transloco)
+                      : ('auth.invite.copyAllCodes' | transloco)
+                  }}
+                </ui-button>
+
+                <ui-button variant="secondary" size="sm" (pressed)="downloadRecoveryCodes()">
+                  <lucide-icon uiButtonStart [img]="DownloadIcon" [size]="14" aria-hidden="true" />
+                  {{ 'auth.invite.downloadCodes' | transloco }}
+                </ui-button>
+              </div>
+            </section>
+          </div>
+
+          <hr class="gallery-hairline" />
+
+          <div class="enroll-confirm">
+            <ui-checkbox
+              [checked]="savedCodesConfirmed()"
+              (checkedChange)="savedCodesConfirmed.set($event)"
+              [label]="'auth.invite.savedConfirmationLabel' | transloco"
+              [description]="'auth.invite.savedConfirmationDesc' | transloco"
+            />
+
+            <ui-button
+              variant="accent"
+              size="lg"
+              [fullWidth]="true"
+              [disabled]="!savedCodesConfirmed()"
+              (pressed)="proceedToStaffSignIn()"
+            >
+              <span>{{ 'auth.invite.continueToStaffSignIn' | transloco }}</span>
+              <span uiButtonEnd class="icon-directional" aria-hidden="true">
+                <lucide-icon [img]="ArrowIcon" [size]="16" />
+              </span>
+            </ui-button>
+          </div>
+        }
+      </div>
+
+      <hr class="gallery-hairline" />
+
+      <footer class="invite-card__footer">
+        <a class="invite-back-link" [routerLink]="language.link('staff', 'sign-in')">
+          <lucide-icon
+            class="icon-directional"
+            [img]="BackIcon"
+            [size]="14"
+            [strokeWidth]="1.5"
+            aria-hidden="true"
+          />
+          <span>{{ 'auth.invite.backToStaffSignIn' | transloco }}</span>
+        </a>
+      </footer>
+    </article>
+  </div>
+</section>

@@ -1,0 +1,258 @@
+<section class="asf-page" [attr.aria-label]="'admin.storefront.pageAria' | transloco">
+  <header class="asf-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.storefront.eyebrow' | transloco }}</p>
+      <h1 class="asf-title font-display">{{ 'admin.storefront.title' | transloco }}</h1>
+      <p class="asf-subtitle">{{ 'admin.storefront.subtitle' | transloco }}</p>
+    </div>
+  </header>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.storefront.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else if (store.loading() && !store.initialized()) {
+    <div class="asf-skeleton">
+      <ui-skeleton height="12rem" />
+      <ui-skeleton height="12rem" />
+    </div>
+  } @else {
+    <!-- 1. Announcement Banners -->
+    <section class="asf-card">
+      <header class="asf-card__head">
+        <div>
+          <p class="gallery-eyebrow">{{ 'admin.storefront.banners.eyebrow' | transloco }}</p>
+          <h2 class="asf-card__title font-display">
+            {{ 'admin.storefront.banners.title' | transloco }}
+          </h2>
+        </div>
+
+        <ui-button variant="primary" size="sm" (pressed)="openCreateBanner()">
+          <lucide-icon uiButtonStart [img]="PlusIcon" [size]="14" aria-hidden="true" />
+          {{ 'admin.storefront.banners.addCta' | transloco }}
+        </ui-button>
+      </header>
+
+      @if (store.banners().length === 0) {
+        <ui-empty-state
+          [compact]="true"
+          [title]="'admin.storefront.banners.emptyTitle' | transloco"
+          [description]="'admin.storefront.banners.emptyDesc' | transloco"
+        />
+      } @else {
+        <div class="asf-banner-list">
+          @for (banner of store.banners(); track banner.id) {
+            @let status = lifecycleStatus(banner);
+            <article class="asf-banner-row">
+              <div class="asf-banner-row__body">
+                <div class="asf-banner-row__meta">
+                  <ui-badge [variant]="lifecycleVariant(status)" size="sm" [dot]="true">
+                    {{ 'admin.schedule.' + status | transloco }}
+                  </ui-badge>
+                  <span class="asf-muted tabular-nums">
+                    <bdi dir="ltr">#{{ banner.sortOrder }}</bdi>
+                  </span>
+                  @if (banner.linkUrl) {
+                    <span class="asf-link-preview">
+                      <bdi dir="ltr">{{ banner.linkUrl }}</bdi>
+                    </span>
+                  }
+                </div>
+
+                <p class="asf-banner-text" dir="ltr">{{ banner.textEn }}</p>
+                <p class="asf-banner-text asf-muted" dir="rtl">{{ banner.textAr }}</p>
+
+                <p class="asf-window tabular-nums">
+                  <bdi dir="ltr">{{ banner.startsAtUtc | cairoDate: 'datetime' }}</bdi>
+                  <span> → </span>
+                  <bdi dir="ltr">{{ banner.endsAtUtc | cairoDate: 'datetime' }}</bdi>
+                </p>
+              </div>
+
+              <div class="asf-row-actions">
+                <ui-button variant="secondary" size="sm" (pressed)="openEditBanner(banner)">
+                  <lucide-icon uiButtonStart [img]="EditIcon" [size]="13" aria-hidden="true" />
+                  {{ 'common.edit' | transloco }}
+                </ui-button>
+                <button
+                  type="button"
+                  class="asf-icon-btn asf-icon-btn--danger"
+                  [disabled]="store.deletingBannerId() === banner.id"
+                  [attr.aria-label]="'common.delete' | transloco"
+                  (click)="confirmDeleteBanner(banner)"
+                >
+                  <lucide-icon [img]="TrashIcon" [size]="14" aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- 2. Featured Hero & Curated Highlights -->
+    <div class="asf-grid-2">
+      <section class="asf-card">
+        <header class="asf-card__head">
+          <div>
+            <p class="gallery-eyebrow">{{ 'admin.storefront.featured.heroEyebrow' | transloco }}</p>
+            <h2 class="asf-card__title font-display">
+              {{ 'admin.storefront.featured.heroTitle' | transloco }}
+            </h2>
+          </div>
+
+          <a class="asf-inline-link" [routerLink]="language.link('admin', 'artworks')">
+            {{ 'admin.storefront.featured.manageArtworks' | transloco }}
+          </a>
+        </header>
+
+        @if (store.heroArtworks().length === 0) {
+          <p class="asf-muted">{{ 'admin.storefront.featured.noHero' | transloco }}</p>
+        } @else {
+          <div class="asf-art-list">
+            @for (art of store.heroArtworks(); track art.id) {
+              <article class="asf-art-row">
+                <div class="asf-thumb">
+                  @if (art.coverThumbUrl) {
+                    <img
+                      class="asf-thumb__img no-rtl-flip"
+                      [src]="art.coverThumbUrl"
+                      [alt]="
+                        language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr
+                      "
+                    />
+                  }
+                </div>
+                <div class="asf-art-info">
+                  <a class="asf-art-link" [routerLink]="language.link('admin', 'artworks', art.id)">
+                    {{ language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr }}
+                  </a>
+                  <span class="asf-muted tabular-nums">
+                    <bdi dir="ltr">{{ art.basePrice | money }}</bdi>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="asf-icon-btn"
+                  [disabled]="store.savingFeatured()"
+                  [attr.aria-label]="'admin.storefront.featured.removeHero' | transloco"
+                  (click)="removeCurationFlag(art, 'hero')"
+                >
+                  <lucide-icon [img]="CloseIcon" [size]="14" aria-hidden="true" />
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="asf-card">
+        <header class="asf-card__head">
+          <div>
+            <p class="gallery-eyebrow">
+              {{ 'admin.storefront.featured.highlightsEyebrow' | transloco }}
+            </p>
+            <h2 class="asf-card__title font-display">
+              {{ 'admin.storefront.featured.highlightsTitle' | transloco }}
+            </h2>
+          </div>
+
+          <a class="asf-inline-link" [routerLink]="language.link('admin', 'artworks')">
+            {{ 'admin.storefront.featured.manageArtworks' | transloco }}
+          </a>
+        </header>
+
+        @if (store.highlightArtworks().length === 0) {
+          <p class="asf-muted">{{ 'admin.storefront.featured.noHighlights' | transloco }}</p>
+        } @else {
+          <div class="asf-art-list">
+            @for (art of store.highlightArtworks(); track art.id) {
+              <article class="asf-art-row">
+                <div class="asf-thumb">
+                  @if (art.coverThumbUrl) {
+                    <img
+                      class="asf-thumb__img no-rtl-flip"
+                      [src]="art.coverThumbUrl"
+                      [alt]="
+                        language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr
+                      "
+                    />
+                  }
+                </div>
+                <div class="asf-art-info">
+                  <a class="asf-art-link" [routerLink]="language.link('admin', 'artworks', art.id)">
+                    {{ language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr }}
+                  </a>
+                  <span class="asf-muted tabular-nums">
+                    <bdi dir="ltr">{{ art.basePrice | money }}</bdi>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="asf-icon-btn"
+                  [disabled]="store.savingFeatured()"
+                  [attr.aria-label]="'admin.storefront.featured.removeHighlight' | transloco"
+                  (click)="removeCurationFlag(art, 'highlight')"
+                >
+                  <lucide-icon [img]="CloseIcon" [size]="14" aria-hidden="true" />
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- 3. Promoted Home Promo Codes Glance -->
+    <section class="asf-card">
+      <header class="asf-card__head">
+        <div>
+          <p class="gallery-eyebrow">{{ 'admin.storefront.promos.eyebrow' | transloco }}</p>
+          <h2 class="asf-card__title font-display">
+            {{ 'admin.storefront.promos.title' | transloco }}
+          </h2>
+        </div>
+
+        <a class="asf-inline-link" [routerLink]="language.link('admin', 'promos')">
+          {{ 'admin.storefront.promos.managePromos' | transloco }}
+        </a>
+      </header>
+
+      @if (store.promotedPromos().length === 0) {
+        <p class="asf-muted">{{ 'admin.storefront.promos.empty' | transloco }}</p>
+      } @else {
+        <div class="asf-promo-grid">
+          @for (promo of store.promotedPromos(); track promo.id) {
+            @let status = lifecycleStatus(promo);
+            <article class="asf-promo-chip">
+              <div class="asf-promo-chip__top">
+                <strong class="asf-promo-code"
+                  ><bdi dir="ltr">{{ promo.code }}</bdi></strong
+                >
+                <ui-badge [variant]="lifecycleVariant(status)" size="sm">
+                  {{ 'admin.schedule.' + status | transloco }}
+                </ui-badge>
+              </div>
+              <span class="asf-muted tabular-nums">
+                @if (promo.discountType === PromoDiscountType.Percentage) {
+                  <bdi dir="ltr">{{ promo.value }}%</bdi>
+                } @else {
+                  <bdi dir="ltr">{{ promo.value | money }}</bdi>
+                }
+                · <bdi dir="ltr">{{ promo.endsAtUtc | cairoDate: 'date' }}</bdi>
+              </span>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <app-admin-banner-modal
+    [open]="bannerModalOpen()"
+    [banner]="editingBanner()"
+    (openChange)="bannerModalOpen.set($event)"
+  />
+</section>

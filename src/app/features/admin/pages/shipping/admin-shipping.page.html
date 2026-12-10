@@ -1,0 +1,197 @@
+<section class="ash-page" [attr.aria-label]="'admin.shipping.pageAria' | transloco">
+  <header class="ash-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.shipping.eyebrow' | transloco }}</p>
+      <h1 class="ash-title font-display">{{ 'admin.shipping.title' | transloco }}</h1>
+      <p class="ash-subtitle">{{ 'admin.shipping.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="ash-header-actions">
+      @if (store.dirtyCount() > 0) {
+        <span class="ash-dirty-pill tabular-nums">
+          {{ 'admin.shipping.unsavedCount' | transloco: { count: store.dirtyCount() } }}
+        </span>
+        <ui-button variant="ghost" size="sm" (pressed)="store.resetAllDrafts()">
+          <lucide-icon uiButtonStart [img]="ResetIcon" [size]="14" aria-hidden="true" />
+          {{ 'admin.shipping.discardCta' | transloco }}
+        </ui-button>
+        <ui-button variant="primary" size="md" [loading]="store.savingAll()" (pressed)="saveAll()">
+          <lucide-icon uiButtonStart [img]="SaveIcon" [size]="15" aria-hidden="true" />
+          {{ 'admin.shipping.saveAllCta' | transloco }}
+        </ui-button>
+      }
+    </div>
+  </header>
+
+  <!-- Global COD Status Banner -->
+  @if (store.initialized()) {
+    <div
+      class="ash-cod-banner"
+      [class.ash-cod-banner--off]="!store.codSettings().isCodGloballyEnabled"
+      role="status"
+    >
+      <div class="ash-cod-banner__text">
+        @if (!store.codSettings().isCodGloballyEnabled) {
+          <lucide-icon [img]="AlertIcon" [size]="16" aria-hidden="true" />
+          <span>{{ 'admin.shipping.globalCodDisabledNotice' | transloco }}</span>
+        } @else {
+          <span>
+            {{ 'admin.shipping.globalCodActiveNotice' | transloco }}
+            <strong>
+              <bdi dir="ltr">{{ store.codSettings().codCeilingEgp | money }}</bdi>
+            </strong>
+          </span>
+        }
+      </div>
+
+      <a class="ash-settings-link" [routerLink]="language.link('admin', 'settings')">
+        {{ 'admin.shipping.manageGlobalCod' | transloco }}
+      </a>
+    </div>
+  }
+
+  <div class="ash-toolbar">
+    <div class="ash-search">
+      <ui-input
+        inputId="admin-shipping-search"
+        type="search"
+        dir="auto"
+        [placeholder]="'admin.shipping.searchPlaceholder' | transloco"
+        [value]="searchText()"
+        (valueChange)="searchText.set($event)"
+      >
+        <lucide-icon uiInputStart [img]="SearchIcon" [size]="15" aria-hidden="true" />
+      </ui-input>
+    </div>
+
+    <span class="ash-count tabular-nums">
+      <bdi dir="ltr">{{ filteredRates().length }} / {{ store.rates().length }}</bdi>
+    </span>
+  </div>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.shipping.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading()"
+      [empty]="filteredRates().length === 0 && store.initialized()"
+      [skeletonRows]="8"
+      [skeletonCols]="6"
+      [caption]="'admin.shipping.tableCaption' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'admin.shipping.colGovernorate' | transloco }}</th>
+        <th scope="col">{{ 'admin.shipping.colFee' | transloco }}</th>
+        <th scope="col">{{ 'admin.shipping.colDays' | transloco }}</th>
+        <th scope="col">{{ 'admin.shipping.colDelivery' | transloco }}</th>
+        <th scope="col">{{ 'admin.shipping.colCod' | transloco }}</th>
+        <th scope="col">{{ 'admin.shipping.colSave' | transloco }}</th>
+      </tr>
+
+      <ng-container uiTableBody>
+        @for (gov of filteredRates(); track gov.id) {
+          @let draft = store.drafts()[gov.id];
+          @let dirty = isRowDirty(gov.id);
+          @if (draft) {
+            <tr [class.ash-row--dirty]="dirty" [class.ash-row--blocked]="!draft.isDeliveryEnabled">
+              <td>
+                <div class="ash-gov">
+                  <strong class="ash-gov__primary">
+                    {{ language.isRtl() ? gov.nameAr : gov.nameEn }}
+                  </strong>
+                  <span class="ash-gov__secondary">
+                    {{ language.isRtl() ? gov.nameEn : gov.nameAr }} ·
+                    <bdi dir="ltr">{{ gov.code }}</bdi>
+                  </span>
+                </div>
+              </td>
+
+              <td>
+                <bdi dir="ltr">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100000"
+                    step="5"
+                    dir="ltr"
+                    class="ash-num-input tabular-nums"
+                    [value]="draft.fee"
+                    [attr.aria-label]="'admin.shipping.feeAria' | transloco: { name: gov.nameEn }"
+                    (input)="onFeeInput(gov.id, $event)"
+                  />
+                </bdi>
+              </td>
+
+              <td>
+                <bdi dir="ltr">
+                  <input
+                    type="number"
+                    min="1"
+                    max="60"
+                    step="1"
+                    dir="ltr"
+                    class="ash-num-input ash-num-input--days tabular-nums"
+                    [value]="draft.estimatedDays"
+                    [attr.aria-label]="'admin.shipping.daysAria' | transloco: { name: gov.nameEn }"
+                    (input)="onDaysInput(gov.id, $event)"
+                  />
+                </bdi>
+              </td>
+
+              <td>
+                <div class="ash-toggle-cell">
+                  <ui-checkbox
+                    [checked]="draft.isDeliveryEnabled"
+                    [label]="
+                      (draft.isDeliveryEnabled
+                        ? 'admin.shipping.deliveryOn'
+                        : 'admin.shipping.deliveryOff'
+                      ) | transloco
+                    "
+                    (checkedChange)="onDeliveryToggle(gov.id, $event)"
+                  />
+                </div>
+              </td>
+
+              <td>
+                <div class="ash-toggle-cell">
+                  <ui-checkbox
+                    [checked]="draft.isCodEnabled"
+                    [label]="
+                      (draft.isCodEnabled ? 'admin.shipping.codOn' : 'admin.shipping.codOff')
+                        | transloco
+                    "
+                    (checkedChange)="onCodToggle(gov.id, $event)"
+                  />
+                  @if (draft.isCodEnabled && !store.codSettings().isCodGloballyEnabled) {
+                    <ui-badge variant="warning" size="sm">
+                      {{ 'admin.shipping.pausedGlobally' | transloco }}
+                    </ui-badge>
+                  }
+                </div>
+              </td>
+
+              <td>
+                <div class="ash-row-actions">
+                  <ui-button
+                    variant="secondary"
+                    size="sm"
+                    [disabled]="!dirty || !store.isDraftValid(gov.id)"
+                    [loading]="isRowSaving(gov.id)"
+                    (pressed)="saveRow(gov.id)"
+                  >
+                    {{ 'common.save' | transloco }}
+                  </ui-button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </ng-container>
+    </ui-table>
+  }
+</section>

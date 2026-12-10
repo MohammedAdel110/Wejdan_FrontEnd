@@ -1,0 +1,287 @@
+<section class="st-page" [attr.aria-label]="'super.staff.pageAria' | transloco">
+  <header class="st-header">
+    <div class="st-header__copy">
+      <p class="gallery-eyebrow">{{ 'super.staff.eyebrow' | transloco }}</p>
+      <h1 class="st-header__title font-display">{{ 'super.staff.title' | transloco }}</h1>
+      <p class="st-header__subtitle">{{ 'super.staff.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="st-header__actions">
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (pressed)="refresh()">
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.common.refresh' | transloco }}
+      </ui-button>
+      <ui-button variant="primary" size="sm" (pressed)="openInviteModal()">
+        <lucide-icon uiButtonStart [img]="InviteIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.staff.inviteCta' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [title]="'super.staff.errorTitle' | transloco"
+      [error]="err"
+      (retry)="refresh()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading() && store.items().length === 0"
+      [empty]="!store.loading() && store.items().length === 0"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="4"
+      [skeletonCols]="7"
+      [ariaLabel]="'super.staff.tableAria' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'super.staff.columns.name' | transloco }}</th>
+        <th scope="col">{{ 'super.staff.columns.role' | transloco }}</th>
+        <th scope="col">{{ 'super.staff.columns.status' | transloco }}</th>
+        <th scope="col">{{ 'super.staff.columns.twoFactor' | transloco }}</th>
+        <th scope="col">{{ 'super.staff.columns.lastLogin' | transloco }}</th>
+        <th scope="col">{{ 'super.staff.columns.created' | transloco }}</th>
+        <th scope="col">{{ 'super.staff.columns.actions' | transloco }}</th>
+      </tr>
+
+      @for (staff of store.items(); track staff.id) {
+        <tr uiTableBody>
+          <td>
+            <div class="st-person">
+              <span class="st-person__name">{{ staff.fullName }}</span>
+              <span class="st-person__email">
+                <bdi appBdi>{{ staff.email }}</bdi>
+              </span>
+            </div>
+          </td>
+          <td>
+            <ui-badge variant="info">{{ 'super.staff.roleLabel' | transloco }}</ui-badge>
+          </td>
+          <td>
+            <ui-badge [variant]="statusVariant(staff)" [dot]="true">
+              {{ statusKey(staff) | transloco }}
+            </ui-badge>
+          </td>
+          <td>
+            <ui-badge [variant]="staff.totpEnabled ? 'success' : 'warning'">
+              {{
+                (staff.totpEnabled ? 'super.staff.totp.enabled' : 'super.staff.totp.pending')
+                  | transloco
+              }}
+            </ui-badge>
+          </td>
+          <td class="tabular-nums st-nowrap">
+            @if (staff.lastTwoFactorLoginAtUtc) {
+              <bdi appBdi>{{ staff.lastTwoFactorLoginAtUtc | cairoDate: 'datetime' }}</bdi>
+            } @else {
+              <span class="st-muted">{{ 'super.common.noData' | transloco }}</span>
+            }
+          </td>
+          <td class="tabular-nums st-nowrap">
+            <bdi appBdi>{{ staff.createdAtUtc | cairoDate: 'date' }}</bdi>
+          </td>
+          <td>
+            <div class="st-actions">
+              <ui-button
+                variant="ghost"
+                size="sm"
+                [disabled]="store.busyId() === staff.id"
+                (pressed)="openEditModal(staff)"
+              >
+                <lucide-icon uiButtonStart [img]="EditIcon" [size]="14" aria-hidden="true" />
+                {{ 'super.staff.actions.edit' | transloco }}
+              </ui-button>
+
+              @if (staff.status === UserStatus.Active) {
+                <ui-button
+                  variant="secondary"
+                  size="sm"
+                  [loading]="store.busyId() === staff.id"
+                  (pressed)="confirmReset2fa(staff)"
+                >
+                  <lucide-icon uiButtonStart [img]="KeyIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.staff.actions.reset2fa' | transloco }}
+                </ui-button>
+                <ui-button
+                  variant="danger"
+                  size="sm"
+                  [loading]="store.busyId() === staff.id"
+                  (pressed)="confirmDeactivate(staff)"
+                >
+                  <lucide-icon uiButtonStart [img]="PowerIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.staff.actions.deactivate' | transloco }}
+                </ui-button>
+              } @else if (staff.status === UserStatus.Deactivated) {
+                <ui-button
+                  variant="primary"
+                  size="sm"
+                  [loading]="store.busyId() === staff.id"
+                  (pressed)="confirmActivate(staff)"
+                >
+                  <lucide-icon uiButtonStart [img]="ShieldIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.staff.actions.activate' | transloco }}
+                </ui-button>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [title]="'super.staff.emptyTitle' | transloco"
+          [description]="'super.staff.emptyDesc' | transloco"
+        />
+      </div>
+    </ui-table>
+  }
+</section>
+
+<!-- Invite Store Admin Modal (with Copyable Onboarding Link) -->
+<ui-modal
+  [open]="inviteModalOpen()"
+  [eyebrow]="'super.staff.inviteModal.eyebrow' | transloco"
+  [title]="
+    (invitedResult() ? 'super.staff.inviteModal.successTitle' : 'super.staff.inviteModal.title')
+      | transloco
+  "
+  size="md"
+  (openChange)="!$event && closeInviteModal()"
+>
+  @if (invitedResult(); as created) {
+    <div class="st-invite-success">
+      <p class="st-modal-copy">
+        {{ 'super.staff.inviteModal.successDesc' | transloco: { email: created.email } }}
+      </p>
+
+      <div class="st-invite-box">
+        <span class="st-invite-box__label">
+          {{ 'super.staff.inviteModal.inviteLinkLabel' | transloco }}
+        </span>
+        <div class="st-invite-box__row">
+          <code class="st-invite-box__url">
+            <bdi appBdi>{{ buildInviteLink(created) }}</bdi>
+          </code>
+          <ui-button variant="secondary" size="sm" (pressed)="copyInviteLink()">
+            <lucide-icon
+              uiButtonStart
+              [img]="linkCopied() ? CheckIcon : CopyIcon"
+              [size]="14"
+              aria-hidden="true"
+            />
+            {{ 'super.staff.inviteModal.copyLink' | transloco }}
+          </ui-button>
+        </div>
+        <p class="st-invite-box__hint">
+          {{ 'super.staff.inviteModal.inviteLinkHint' | transloco }}
+        </p>
+      </div>
+
+      @if (created.inviteExpiresAtUtc) {
+        <p class="st-invite-expiry tabular-nums">
+          <span>{{ 'super.staff.inviteModal.expiresLabel' | transloco }}:</span>
+          <strong
+            ><bdi appBdi>{{ created.inviteExpiresAtUtc | cairoDate: 'datetime' }}</bdi></strong
+          >
+        </p>
+      }
+    </div>
+  } @else {
+    <form class="st-form" [formGroup]="inviteForm" (ngSubmit)="submitInvite()">
+      <ui-field
+        [label]="'super.staff.inviteModal.fullName' | transloco"
+        [required]="true"
+        [error]="
+          inviteForm.controls.fullName.touched && inviteForm.controls.fullName.invalid
+            ? ('super.staff.inviteModal.fullNameRequired' | transloco)
+            : null
+        "
+      >
+        <ui-input
+          formControlName="fullName"
+          [placeholder]="'super.staff.inviteModal.fullNamePlaceholder' | transloco"
+        />
+      </ui-field>
+
+      <ui-field
+        [label]="'super.staff.inviteModal.email' | transloco"
+        [required]="true"
+        [error]="
+          inviteForm.controls.email.touched && inviteForm.controls.email.invalid
+            ? ('super.staff.inviteModal.emailRequired' | transloco)
+            : null
+        "
+      >
+        <ui-input
+          type="email"
+          dir="ltr"
+          formControlName="email"
+          [placeholder]="'super.staff.inviteModal.emailPlaceholder' | transloco"
+        />
+      </ui-field>
+
+      <p class="st-security-note">{{ 'super.staff.inviteModal.securityNote' | transloco }}</p>
+
+      @if (inviteError(); as err) {
+        <p class="st-form-error" role="alert">{{ err }}</p>
+      }
+    </form>
+  }
+
+  <div uiModalFooter>
+    @if (invitedResult()) {
+      <ui-button variant="primary" (pressed)="closeInviteModal()">
+        {{ 'super.staff.inviteModal.done' | transloco }}
+      </ui-button>
+    } @else {
+      <ui-button variant="secondary" (pressed)="closeInviteModal()">
+        {{ 'super.common.cancel' | transloco }}
+      </ui-button>
+      <ui-button variant="primary" [loading]="store.submitting()" (pressed)="submitInvite()">
+        {{ 'super.staff.inviteModal.submit' | transloco }}
+      </ui-button>
+    }
+  </div>
+</ui-modal>
+
+<!-- Edit Store Admin Modal -->
+<ui-modal
+  [open]="!!editingStaff()"
+  [eyebrow]="'super.staff.editModal.eyebrow' | transloco"
+  [title]="'super.staff.editModal.title' | transloco"
+  size="sm"
+  (openChange)="!$event && closeEditModal()"
+>
+  <form class="st-form" [formGroup]="editForm" (ngSubmit)="submitEdit()">
+    <ui-field
+      [label]="'super.staff.editModal.fullName' | transloco"
+      [required]="true"
+      [error]="
+        editForm.controls.fullName.touched && editForm.controls.fullName.invalid
+          ? ('super.staff.inviteModal.fullNameRequired' | transloco)
+          : null
+      "
+    >
+      <ui-input formControlName="fullName" />
+    </ui-field>
+
+    <ui-field [label]="'super.staff.editModal.preferredLanguage' | transloco">
+      <ui-select formControlName="preferredLanguage">
+        <option value="en">{{ 'super.staff.editModal.langEn' | transloco }}</option>
+        <option value="ar">{{ 'super.staff.editModal.langAr' | transloco }}</option>
+      </ui-select>
+    </ui-field>
+
+    @if (editError(); as err) {
+      <p class="st-form-error" role="alert">{{ err }}</p>
+    }
+  </form>
+
+  <div uiModalFooter>
+    <ui-button variant="secondary" (pressed)="closeEditModal()">
+      {{ 'super.common.cancel' | transloco }}
+    </ui-button>
+    <ui-button variant="primary" [loading]="store.submitting()" (pressed)="submitEdit()">
+      {{ 'super.common.save' | transloco }}
+    </ui-button>
+  </div>
+</ui-modal>

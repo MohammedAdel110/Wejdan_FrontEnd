@@ -1,0 +1,229 @@
+<section class="sp-page" [attr.aria-label]="'super.overview.pageAria' | transloco">
+  <header class="sp-header">
+    <div class="sp-header__copy">
+      <p class="gallery-eyebrow">{{ 'super.overview.eyebrow' | transloco }}</p>
+      <h1 class="sp-header__title font-display">{{ 'super.overview.title' | transloco }}</h1>
+      <p class="sp-header__subtitle">{{ 'super.overview.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="sp-header__actions">
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (pressed)="refresh()">
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.common.refresh' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [title]="'super.overview.errorTitle' | transloco"
+      [error]="err"
+      (retry)="refresh()"
+    />
+  } @else {
+    <div class="sp-kpi-grid">
+      @if (store.loading() && !store.metrics()) {
+        @for (slot of [1, 2, 3, 4]; track slot) {
+          <div class="sp-kpi-card sp-kpi-card--skeleton">
+            <ui-skeleton variant="text" width="60%" />
+            <ui-skeleton variant="text" width="35%" height="2rem" />
+            <ui-skeleton variant="text" width="50%" />
+          </div>
+        }
+      } @else if (store.metrics(); as m) {
+        <a class="sp-kpi-card" [routerLink]="language.link('super', 'staff')">
+          <div class="sp-kpi-card__top">
+            <span class="sp-kpi-card__label">{{
+              'super.overview.kpis.activeStaff' | transloco
+            }}</span>
+            <lucide-icon
+              class="sp-kpi-card__icon"
+              [img]="StaffIcon"
+              [size]="18"
+              aria-hidden="true"
+            />
+          </div>
+          <p class="sp-kpi-card__value tabular-nums">
+            <bdi appBdi>{{ m.activeStoreAdmins }}</bdi>
+          </p>
+          <span class="sp-kpi-card__meta">
+            <span>{{
+              'super.overview.kpis.pendingInvites'
+                | transloco: { count: m.pendingStoreAdminInvites }
+            }}</span>
+            <lucide-icon
+              class="icon-directional"
+              [img]="ArrowIcon"
+              [size]="13"
+              aria-hidden="true"
+            />
+          </span>
+        </a>
+
+        <a
+          class="sp-kpi-card"
+          [class.sp-kpi-card--warning]="m.flaggedCustomers > 0 || m.codBlockedCustomers > 0"
+          [routerLink]="language.link('super', 'customers')"
+          [queryParams]="{ filter: 'flagged' }"
+        >
+          <div class="sp-kpi-card__top">
+            <span class="sp-kpi-card__label">{{
+              'super.overview.kpis.flaggedCustomers' | transloco
+            }}</span>
+            <lucide-icon
+              class="sp-kpi-card__icon"
+              [img]="AlertIcon"
+              [size]="18"
+              aria-hidden="true"
+            />
+          </div>
+          <p class="sp-kpi-card__value tabular-nums">
+            <bdi appBdi>{{ m.flaggedCustomers }}</bdi>
+          </p>
+          <span class="sp-kpi-card__meta">
+            <span>{{
+              'super.overview.kpis.codBlockedMeta' | transloco: { count: m.codBlockedCustomers }
+            }}</span>
+            <lucide-icon
+              class="icon-directional"
+              [img]="ArrowIcon"
+              [size]="13"
+              aria-hidden="true"
+            />
+          </span>
+        </a>
+
+        <a
+          class="sp-kpi-card"
+          [class.sp-kpi-card--danger]="m.activeBlacklistEntries > 0"
+          [routerLink]="language.link('super', 'blacklist')"
+        >
+          <div class="sp-kpi-card__top">
+            <span class="sp-kpi-card__label">{{
+              'super.overview.kpis.blacklistEntries' | transloco
+            }}</span>
+            <lucide-icon class="sp-kpi-card__icon" [img]="BanIcon" [size]="18" aria-hidden="true" />
+          </div>
+          <p class="sp-kpi-card__value tabular-nums">
+            <bdi appBdi>{{ m.activeBlacklistEntries }}</bdi>
+          </p>
+          <span class="sp-kpi-card__meta">
+            <span>{{ 'super.overview.kpis.blacklistMeta' | transloco }}</span>
+            <lucide-icon
+              class="icon-directional"
+              [img]="ArrowIcon"
+              [size]="13"
+              aria-hidden="true"
+            />
+          </span>
+        </a>
+
+        <a
+          class="sp-kpi-card"
+          [routerLink]="language.link('super', 'reviews')"
+          [queryParams]="{ visibility: 1 }"
+        >
+          <div class="sp-kpi-card__top">
+            <span class="sp-kpi-card__label">{{
+              'super.overview.kpis.hiddenReviews' | transloco
+            }}</span>
+            <lucide-icon
+              class="sp-kpi-card__icon"
+              [img]="ReviewIcon"
+              [size]="18"
+              aria-hidden="true"
+            />
+          </div>
+          <p class="sp-kpi-card__value tabular-nums">
+            <bdi appBdi>{{ m.hiddenReviews }}</bdi>
+          </p>
+          <span class="sp-kpi-card__meta">
+            <span>{{ 'super.overview.kpis.hiddenReviewsMeta' | transloco }}</span>
+            <lucide-icon
+              class="icon-directional"
+              [img]="ArrowIcon"
+              [size]="13"
+              aria-hidden="true"
+            />
+          </span>
+        </a>
+      }
+    </div>
+
+    <section class="sp-card">
+      <div class="sp-section-head">
+        <div>
+          <p class="gallery-eyebrow">{{ 'super.overview.recentAudit.eyebrow' | transloco }}</p>
+          <h2 class="sp-section-title font-display">
+            {{ 'super.overview.recentAudit.title' | transloco }}
+          </h2>
+        </div>
+
+        <a class="sp-inline-link" [routerLink]="language.link('super', 'audit')">
+          <span>{{ 'super.overview.recentAudit.viewAll' | transloco }}</span>
+          <lucide-icon class="icon-directional" [img]="ArrowIcon" [size]="14" aria-hidden="true" />
+        </a>
+      </div>
+
+      <ui-table
+        [loading]="store.loading() && store.recentAudit().length === 0"
+        [empty]="!store.loading() && store.recentAudit().length === 0"
+        [hasCustomEmpty]="true"
+        [skeletonRows]="5"
+        [skeletonCols]="5"
+        [ariaLabel]="'super.audit.tableAria' | transloco"
+      >
+        <tr uiTableHead>
+          <th scope="col">{{ 'super.audit.columns.timestamp' | transloco }}</th>
+          <th scope="col">{{ 'super.audit.columns.actor' | transloco }}</th>
+          <th scope="col">{{ 'super.audit.columns.action' | transloco }}</th>
+          <th scope="col">{{ 'super.audit.columns.target' | transloco }}</th>
+          <th scope="col">{{ 'super.audit.columns.correlation' | transloco }}</th>
+        </tr>
+
+        @for (entry of store.recentAudit(); track entry.id) {
+          <tr uiTableBody>
+            <td class="tabular-nums sp-cell-nowrap">
+              <bdi appBdi>{{ entry.createdAtUtc | cairoDate: 'timestamp' }}</bdi>
+            </td>
+            <td>
+              <div class="sp-actor-cell">
+                <span class="sp-actor-cell__role">{{
+                  entry.actorRole || ('super.audit.systemActor' | transloco)
+                }}</span>
+                @if (entry.actorId) {
+                  <span class="sp-mono-muted">
+                    <bdi appBdi>{{ entry.actorId.slice(0, 8) }}</bdi>
+                  </span>
+                }
+              </div>
+            </td>
+            <td>
+              <ui-badge [variant]="actionVariant(entry.action)">
+                <bdi appBdi>{{ entry.action }}</bdi>
+              </ui-badge>
+            </td>
+            <td>
+              <span class="sp-entity-pill">
+                <bdi appBdi>{{ entry.targetType }}</bdi>
+                <span class="sp-mono-muted">
+                  <bdi appBdi>{{ entry.targetId.slice(0, 12) }}</bdi>
+                </span>
+              </span>
+            </td>
+            <td class="sp-mono-muted">
+              <bdi appBdi>{{ entry.correlationId.slice(0, 12) }}</bdi>
+            </td>
+          </tr>
+        }
+
+        <div uiTableEmpty>
+          <ui-empty-state
+            [title]="'super.overview.recentAudit.emptyTitle' | transloco"
+            [description]="'super.overview.recentAudit.emptyDesc' | transloco"
+          />
+        </div>
+      </ui-table>
+    </section>
+  }
+</section>

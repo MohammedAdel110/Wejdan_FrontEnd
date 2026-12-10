@@ -1,0 +1,418 @@
+<div class="storefront-shell">
+  <app-skip-link targetId="main-content" />
+
+  <!-- Architectural Gallery Header -->
+  <header
+    class="sf-header"
+    [class.sf-header--home]="isHomeRoute()"
+    [class.sf-header--transparent]="isHeaderTransparent()"
+    [class.sf-header--scrolled]="scrolled() || searchOpen()"
+  >
+    <div class="gallery-container sf-header__inner">
+      <!-- Brand Signature -->
+      <a
+        class="sf-brand"
+        [routerLink]="language.link()"
+        [attr.aria-label]="'brand.name' | transloco"
+      >
+        <app-brand-logo size="header" [priority]="true" />
+      </a>
+
+      <!-- Desktop Primary Navigation -->
+      <nav class="sf-nav" [attr.aria-label]="'a11y.mainNav' | transloco">
+        @for (item of navItems; track item.path) {
+          <a
+            class="sf-nav__link"
+            [routerLink]="language.link(item.path)"
+            routerLinkActive="is-active"
+          >
+            {{ item.key | transloco }}
+          </a>
+        }
+      </nav>
+
+      <!-- Utility Actions (inline-end) -->
+      <div class="sf-actions">
+        <button
+          type="button"
+          class="sf-icon-btn"
+          [class.is-active]="searchOpen()"
+          [attr.aria-expanded]="searchOpen()"
+          aria-controls="gallery-search-bar"
+          [attr.aria-label]="
+            searchOpen() ? ('a11y.closeSearch' | transloco) : ('a11y.openSearch' | transloco)
+          "
+          (click)="toggleSearch()"
+        >
+          <lucide-icon
+            [img]="searchOpen() ? CloseIcon : SearchIcon"
+            [size]="18"
+            [strokeWidth]="1.5"
+            aria-hidden="true"
+          />
+        </button>
+
+        <div class="sf-actions__lang">
+          <app-language-switcher />
+        </div>
+
+        <app-theme-toggle />
+
+        <span class="sf-actions__divider" aria-hidden="true"></span>
+
+        <a
+          class="sf-icon-btn sf-bag-btn"
+          [routerLink]="language.link('cart')"
+          [attr.aria-label]="
+            cartStore.itemCount() > 0
+              ? ('a11y.cartLinkWithCount' | transloco: { count: cartStore.itemCount() })
+              : ('a11y.cartLink' | transloco)
+          "
+        >
+          <lucide-icon [img]="BagIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          @if (cartStore.itemCount() > 0) {
+            <span class="sf-bag-badge tabular-nums" aria-hidden="true">
+              <bdi appBdi>{{ cartStore.itemCount() > 99 ? '99+' : cartStore.itemCount() }}</bdi>
+            </span>
+          }
+        </a>
+
+        @if (authStore.isCustomer()) {
+          <a
+            class="sf-icon-btn sf-bag-btn"
+            [routerLink]="language.link('account', 'notifications')"
+            [attr.aria-label]="
+              notificationsStore.unreadCount() > 0
+                ? ('a11y.notificationsLinkWithCount'
+                  | transloco: { count: notificationsStore.unreadCount() })
+                : ('a11y.notificationsLink' | transloco)
+            "
+          >
+            <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+            @if (notificationsStore.hasUnread()) {
+              <span class="sf-bag-badge tabular-nums" aria-hidden="true">
+                <bdi appBdi>{{ notificationsStore.badgeLabel() }}</bdi>
+              </span>
+            }
+          </a>
+        }
+
+        <app-header-account-menu (opened)="onAccountMenuOpened()" />
+
+        <button
+          type="button"
+          class="sf-icon-btn sf-menu-btn"
+          [attr.aria-expanded]="drawerOpen()"
+          aria-controls="mobile-gallery-drawer"
+          [attr.aria-label]="'a11y.openMenu' | transloco"
+          (click)="toggleDrawer()"
+        >
+          <lucide-icon [img]="MenuIcon" [size]="20" [strokeWidth]="1.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Editorial Instant Search Overlay -->
+    @if (searchOpen()) {
+      <div
+        id="gallery-search-bar"
+        class="sf-search-panel"
+        role="search"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+      >
+        <form class="gallery-container sf-search-panel__form" (ngSubmit)="submitSearch()">
+          <lucide-icon
+            class="sf-search-panel__icon"
+            [img]="SearchIcon"
+            [size]="18"
+            [strokeWidth]="1.5"
+            aria-hidden="true"
+          />
+          <input
+            #headerSearchInput
+            type="search"
+            name="gallerySearch"
+            class="sf-search-panel__input"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+            [placeholder]="'a11y.searchPlaceholder' | transloco"
+            [attr.aria-label]="'a11y.openSearch' | transloco"
+          />
+          <button type="submit" class="sf-search-panel__submit">
+            <span>{{ 'a11y.searchSubmit' | transloco }}</span>
+            <span class="icon-directional" aria-hidden="true">
+              <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+            </span>
+          </button>
+        </form>
+      </div>
+    }
+  </header>
+
+  @if (searchOpen()) {
+    <div class="sf-search-backdrop" (click)="closeSearch()" aria-hidden="true"></div>
+  }
+
+  <!-- Mobile Navigation Drawer (360px+ accessible focus-trapped sheet) -->
+  @if (drawerOpen()) {
+    <div class="sf-drawer-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
+    <aside
+      id="mobile-gallery-drawer"
+      class="sf-drawer"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="'a11y.mainNav' | transloco"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      <div class="sf-drawer__head">
+        <app-brand-logo size="sm" />
+        <button
+          type="button"
+          class="sf-icon-btn"
+          [attr.aria-label]="'a11y.closeMenu' | transloco"
+          (click)="closeDrawer()"
+        >
+          <lucide-icon [img]="CloseIcon" [size]="21" [strokeWidth]="1.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <hr class="gallery-hairline" />
+
+      <nav class="sf-drawer__nav" [attr.aria-label]="'a11y.mainNav' | transloco">
+        <a
+          class="sf-drawer__link"
+          [routerLink]="language.link()"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeDrawer()"
+        >
+          {{ 'nav.home' | transloco }}
+        </a>
+        @for (item of navItems; track item.path) {
+          <a
+            class="sf-drawer__link"
+            [routerLink]="language.link(item.path)"
+            routerLinkActive="is-active"
+            (click)="closeDrawer()"
+          >
+            {{ item.key | transloco }}
+          </a>
+        }
+        <a
+          class="sf-drawer__link sf-drawer__link--bag"
+          [routerLink]="language.link('cart')"
+          routerLinkActive="is-active"
+          (click)="closeDrawer()"
+        >
+          <span>{{ 'nav.cart' | transloco }}</span>
+          @if (cartStore.itemCount() > 0) {
+            <span class="sf-drawer__badge tabular-nums">
+              <bdi appBdi>{{ cartStore.itemCount() }}</bdi>
+            </span>
+          }
+        </a>
+        @if (authStore.isAuthenticated()) {
+          <div class="sf-drawer__account-box">
+            <p class="sf-drawer__account-role">{{ userRoleKey() | transloco }}</p>
+            <p class="sf-drawer__account-name">
+              {{ authStore.user()?.fullName || authStore.user()?.email }}
+            </p>
+          </div>
+          @if (authStore.isCustomer()) {
+            <a
+              class="sf-drawer__link"
+              [routerLink]="language.link('account', 'profile')"
+              routerLinkActive="is-active"
+              (click)="closeDrawer()"
+            >
+              {{ 'nav.profile' | transloco }}
+            </a>
+            <a
+              class="sf-drawer__link"
+              [routerLink]="language.link('account', 'orders')"
+              routerLinkActive="is-active"
+              (click)="closeDrawer()"
+            >
+              {{ 'nav.orders' | transloco }}
+            </a>
+            <a
+              class="sf-drawer__link"
+              [routerLink]="language.link('account', 'commissions')"
+              routerLinkActive="is-active"
+              (click)="closeDrawer()"
+            >
+              {{ 'nav.myCommissions' | transloco }}
+            </a>
+            <a
+              class="sf-drawer__link sf-drawer__link--bag"
+              [routerLink]="language.link('account', 'notifications')"
+              routerLinkActive="is-active"
+              (click)="closeDrawer()"
+            >
+              <span>{{ 'nav.notifications' | transloco }}</span>
+              @if (notificationsStore.hasUnread()) {
+                <span class="sf-drawer__badge tabular-nums">
+                  <bdi appBdi>{{ notificationsStore.badgeLabel() }}</bdi>
+                </span>
+              }
+            </a>
+          } @else if (authStore.isStoreAdmin()) {
+            <a
+              class="sf-drawer__link"
+              [routerLink]="language.link('admin')"
+              (click)="closeDrawer()"
+            >
+              {{ 'auth.menu.adminDashboard' | transloco }}
+            </a>
+          } @else if (authStore.isSuperAdmin()) {
+            <a
+              class="sf-drawer__link"
+              [routerLink]="language.link('super')"
+              (click)="closeDrawer()"
+            >
+              {{ 'auth.menu.superAdminPanel' | transloco }}
+            </a>
+          }
+          <button
+            type="button"
+            class="sf-drawer__signout"
+            [disabled]="signingOut()"
+            (click)="signOut()"
+          >
+            <lucide-icon [img]="LogoutIcon" [size]="16" [strokeWidth]="1.5" aria-hidden="true" />
+            <span>{{ 'auth.menu.signOut' | transloco }}</span>
+          </button>
+        } @else {
+          <a
+            class="sf-drawer__link"
+            [routerLink]="language.link('sign-in')"
+            routerLinkActive="is-active"
+            (click)="closeDrawer()"
+          >
+            {{ 'nav.signIn' | transloco }}
+          </a>
+        }
+      </nav>
+
+      <div class="sf-drawer__footer">
+        <hr class="gallery-hairline" />
+        <div class="sf-drawer__lang-row">
+          <app-language-switcher />
+          <app-theme-toggle [showLabel]="true" />
+        </div>
+        <p class="sf-drawer__caption">{{ 'brand.subtitle' | transloco }}</p>
+      </div>
+    </aside>
+  }
+
+  <!-- Main Content -->
+  <main id="main-content" class="sf-main" tabindex="-1">
+    <router-outlet />
+  </main>
+
+  <!-- Curated Museum Colophon Footer -->
+  <footer class="sf-footer">
+    <div class="gallery-container sf-footer__grid">
+      <div class="sf-footer__brand-col">
+        <a [routerLink]="language.link()" [attr.aria-label]="'brand.name' | transloco">
+          <app-brand-logo size="footer" />
+        </a>
+        <p class="sf-footer__tagline">{{ 'brand.tagline' | transloco }}</p>
+        <p class="sf-footer__statement">
+          {{ 'footer.statement' | transloco }}
+        </p>
+      </div>
+
+      <div class="sf-footer__col">
+        <h2 class="gallery-eyebrow sf-footer__heading">{{ 'footer.exploreTitle' | transloco }}</h2>
+        <ul class="sf-footer__list">
+          @for (item of navItems; track item.path) {
+            <li>
+              <a class="sf-footer__link" [routerLink]="language.link(item.path)">
+                {{ item.key | transloco }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <div class="sf-footer__col">
+        <h2 class="gallery-eyebrow sf-footer__heading">
+          {{ 'footer.collectorTitle' | transloco }}
+        </h2>
+        <ul class="sf-footer__list">
+          <li>
+            <a class="sf-footer__link" [routerLink]="language.link('account')">
+              {{ 'nav.account' | transloco }}
+            </a>
+          </li>
+          <li>
+            <a class="sf-footer__link" [routerLink]="language.link('cart')">
+              {{ 'nav.cart' | transloco }}
+            </a>
+          </li>
+          <li>
+            <a class="sf-footer__link" [routerLink]="language.link('sign-in')">
+              {{ 'nav.signIn' | transloco }}
+            </a>
+          </li>
+          <li>
+            <a class="sf-footer__link" [routerLink]="language.link('privacy')">
+              {{ 'footer.privacy' | transloco }}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sf-footer__col">
+        <h2 class="gallery-eyebrow sf-footer__heading">{{ 'footer.atelierTitle' | transloco }}</h2>
+        <p class="sf-footer__meta">{{ 'footer.atelierHours' | transloco }}</p>
+        @if (storeIntro()?.contactEmail; as email) {
+          <p class="sf-footer__meta">
+            <a class="sf-footer__contact-link" [href]="'mailto:' + email">
+              <bdi appBdi>{{ email }}</bdi>
+            </a>
+          </p>
+        }
+        <p class="sf-footer__meta">
+          <bdi appBdi>{{ storeIntro()?.contactPhone || '+20 100 000 0000' }}</bdi>
+        </p>
+        @if (storeIntro()?.instagramUrl || storeIntro()?.facebookUrl) {
+          <div class="sf-footer__socials">
+            @if (storeIntro()?.instagramUrl; as igUrl) {
+              <a
+                class="sf-footer__social-link"
+                [href]="igUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Instagram
+              </a>
+            }
+            @if (storeIntro()?.facebookUrl; as fbUrl) {
+              <a
+                class="sf-footer__social-link"
+                [href]="fbUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Facebook
+              </a>
+            }
+          </div>
+        }
+        <p class="sf-footer__note">{{ 'footer.currencyNote' | transloco }}</p>
+      </div>
+    </div>
+
+    <div class="gallery-container sf-footer__bottom">
+      <hr class="gallery-hairline" />
+      <div class="sf-footer__legal">
+        <span>{{ 'footer.copyright' | transloco: { year: currentYear } }}</span>
+        <span class="sf-footer__rights">{{ 'footer.rights' | transloco }}</span>
+      </div>
+    </div>
+  </footer>
+</div>

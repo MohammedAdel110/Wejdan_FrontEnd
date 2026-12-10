@@ -1,0 +1,475 @@
+<section class="result-page" [attr.aria-label]="'paymentResult.pageAria' | transloco">
+  <div class="gallery-container result-container">
+    <div class="sr-only" aria-live="polite" aria-atomic="true">
+      {{ liveAnnouncement() }}
+    </div>
+
+    @switch (viewState()) {
+      @case ('loading') {
+        <div class="result-card result-card--center" aria-busy="true">
+          <ui-skeleton width="3rem" height="3rem" />
+          <ui-skeleton width="40%" height="1.25rem" />
+          <ui-skeleton width="65%" height="2rem" />
+          <ui-skeleton width="55%" height="1rem" />
+        </div>
+      }
+
+      @case ('error') {
+        <div class="result-state-wrap">
+          <ui-error-state [error]="loadError()" (retry)="retryInitialLoad()" />
+        </div>
+      }
+
+      @case ('not_found') {
+        <div class="result-state-wrap">
+          <ui-empty-state
+            [eyebrow]="'paymentResult.notFound.eyebrow' | transloco"
+            [title]="'paymentResult.notFound.title' | transloco"
+            [description]="'paymentResult.notFound.description' | transloco"
+          >
+            <lucide-icon uiEmptyIcon [img]="BagIcon" [size]="22" [strokeWidth]="1.5" />
+            <a class="result-link-btn" [routerLink]="language.link('account', 'orders')">
+              {{ 'paymentResult.actions.viewOrders' | transloco }}
+            </a>
+            <a
+              class="result-link-btn result-link-btn--secondary"
+              [routerLink]="language.link('store')"
+            >
+              {{ 'paymentResult.actions.continueExploring' | transloco }}
+            </a>
+          </ui-empty-state>
+        </div>
+      }
+
+      @case ('verifying') {
+        @if (order(); as currentOrder) {
+          <article class="result-card result-card--center" role="status" aria-live="polite">
+            <div class="result-verifying-bar" aria-hidden="true">
+              <span class="result-verifying-bar__fill"></span>
+            </div>
+
+            <div class="result-emblem result-emblem--info" aria-hidden="true">
+              <lucide-icon [img]="ShieldCheckIcon" [size]="26" [strokeWidth]="1.5" />
+            </div>
+
+            <p class="gallery-eyebrow">{{ 'paymentResult.verifying.eyebrow' | transloco }}</p>
+            <h1 class="result-title font-display">
+              {{ 'paymentResult.verifying.title' | transloco }}
+            </h1>
+            <p class="result-desc">{{ 'paymentResult.verifying.description' | transloco }}</p>
+
+            <div class="result-order-pill">
+              <span class="result-order-pill__label">
+                {{ 'paymentResult.orderNumberLabel' | transloco }}
+              </span>
+              <bdi dir="ltr" class="result-order-pill__code tabular-nums">
+                {{ currentOrder.orderNumber }}
+              </bdi>
+            </div>
+
+            @if (formattedCountdown(); as countdown) {
+              <div class="result-countdown">
+                <lucide-icon [img]="ClockIcon" [size]="15" aria-hidden="true" />
+                <span>{{ 'paymentResult.reservationCountdown' | transloco }}:</span>
+                <bdi dir="ltr" class="result-countdown__timer tabular-nums">{{ countdown }}</bdi>
+                @if (currentOrder.reservationExpiresAtUtc; as expUtc) {
+                  <span class="result-countdown__until">
+                    ({{
+                      'paymentResult.untilTime' | transloco: { time: (expUtc | cairoDate: 'time') }
+                    }})
+                  </span>
+                }
+              </div>
+            }
+
+            <div class="result-actions">
+              <ui-button
+                variant="secondary"
+                size="md"
+                [loading]="refreshing()"
+                (pressed)="checkStatusNow()"
+              >
+                <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+                {{ 'paymentResult.actions.checkStatusNow' | transloco }}
+              </ui-button>
+            </div>
+          </article>
+        }
+      }
+
+      @case ('confirmed') {
+        @if (order(); as currentOrder) {
+          <article class="result-card result-card--receipt" aria-live="polite">
+            <header class="result-receipt-head">
+              <div class="result-emblem result-emblem--success" aria-hidden="true">
+                <lucide-icon [img]="CheckIcon" [size]="28" [strokeWidth]="1.5" />
+              </div>
+
+              <p class="gallery-eyebrow result-eyebrow--success">
+                {{
+                  currentOrder.paymentMethod === PaymentMethod.Cod
+                    ? ('paymentResult.confirmed.codEyebrow' | transloco)
+                    : currentOrder.paymentStatus === PaymentStatus.PartiallyPaid
+                      ? ('paymentResult.confirmed.depositEyebrow' | transloco)
+                      : ('paymentResult.confirmed.paidEyebrow' | transloco)
+                }}
+              </p>
+
+              <h1 class="result-title font-display">
+                {{
+                  currentOrder.paymentMethod === PaymentMethod.Cod
+                    ? ('paymentResult.confirmed.codTitle' | transloco)
+                    : currentOrder.paymentStatus === PaymentStatus.PartiallyPaid
+                      ? ('paymentResult.confirmed.depositTitle' | transloco)
+                      : ('paymentResult.confirmed.paidTitle' | transloco)
+                }}
+              </h1>
+
+              <p class="result-desc">
+                {{
+                  currentOrder.paymentMethod === PaymentMethod.Cod
+                    ? ('paymentResult.confirmed.codDesc' | transloco)
+                    : ('paymentResult.confirmed.paidDesc' | transloco)
+                }}
+              </p>
+
+              <div class="result-order-pill">
+                <span class="result-order-pill__label">
+                  {{ 'paymentResult.orderNumberLabel' | transloco }}
+                </span>
+                <bdi dir="ltr" class="result-order-pill__code tabular-nums">
+                  {{ currentOrder.orderNumber }}
+                </bdi>
+                <ui-badge variant="success" size="sm" [dot]="true">
+                  {{
+                    currentOrder.paymentMethod === PaymentMethod.Cod
+                      ? ('paymentResult.badges.codConfirmed' | transloco)
+                      : currentOrder.paymentStatus === PaymentStatus.PartiallyPaid
+                        ? ('paymentResult.badges.depositPaid' | transloco)
+                        : ('paymentResult.badges.paid' | transloco)
+                  }}
+                </ui-badge>
+              </div>
+            </header>
+
+            <hr class="gallery-hairline" />
+
+            <!-- Receipt Summary Grid -->
+            <div class="result-receipt-grid">
+              <div class="result-receipt-section">
+                <h2 class="result-section-heading">
+                  {{ 'paymentResult.receipt.itemsHeading' | transloco }}
+                </h2>
+                <ul class="result-items">
+                  @for (item of currentOrder.items; track item.id) {
+                    <li class="result-item">
+                      <div class="result-item__info">
+                        <p class="result-item__title">{{ getItemTitle(item) }}</p>
+                        <p class="result-item__meta">
+                          @if (item.widthCm > 0 && item.heightCm > 0) {
+                            <bdi appBdi class="tabular-nums">
+                              {{ item.widthCm }} × {{ item.heightCm }} cm
+                            </bdi>
+                            <span aria-hidden="true">·</span>
+                          }
+                          <span>
+                            {{
+                              item.isFramed
+                                ? ('artwork.configurator.framed' | transloco)
+                                : ('artwork.configurator.unframed' | transloco)
+                            }}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span class="tabular-nums">
+                            {{ 'checkout.summary.qtyShort' | transloco: { qty: item.quantity } }}
+                          </span>
+                        </p>
+                      </div>
+                      <p class="result-item__price tabular-nums">
+                        <bdi appBdi>{{ item.lineTotal | money }}</bdi>
+                      </p>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              <div class="result-receipt-section">
+                <h2 class="result-section-heading">
+                  {{ 'paymentResult.receipt.detailsHeading' | transloco }}
+                </h2>
+
+                <dl class="result-summary-dl">
+                  <div class="result-summary-dl__row">
+                    <dt>{{ 'cart.summary.subtotal' | transloco }}</dt>
+                    <dd class="tabular-nums">
+                      <bdi appBdi>{{ currentOrder.subtotal | money }}</bdi>
+                    </dd>
+                  </div>
+                  @if (currentOrder.discountAmount > 0) {
+                    <div class="result-summary-dl__row result-summary-dl__row--discount">
+                      <dt>
+                        {{ 'cart.summary.discount' | transloco }}
+                        @if (currentOrder.promoCodeText; as promoCode) {
+                          (<bdi dir="ltr">{{ promoCode }}</bdi
+                          >)
+                        }
+                      </dt>
+                      <dd class="tabular-nums">
+                        −<bdi appBdi>{{ currentOrder.discountAmount | money }}</bdi>
+                      </dd>
+                    </div>
+                  }
+                  <div class="result-summary-dl__row">
+                    <dt>{{ 'paymentResult.receipt.shipping' | transloco }}</dt>
+                    <dd class="tabular-nums">
+                      <bdi appBdi>{{ currentOrder.shippingFee | money }}</bdi>
+                    </dd>
+                  </div>
+                  <hr class="gallery-hairline" />
+                  <div class="result-summary-dl__row result-summary-dl__row--total">
+                    <dt>{{ 'checkout.summary.total' | transloco }}</dt>
+                    <dd class="tabular-nums">
+                      <bdi appBdi>{{ currentOrder.total | money }}</bdi>
+                    </dd>
+                  </div>
+                  @if (currentOrder.amountPaid > 0) {
+                    <div class="result-summary-dl__row result-summary-dl__row--paid">
+                      <dt>{{ 'paymentResult.receipt.amountPaid' | transloco }}</dt>
+                      <dd class="tabular-nums">
+                        <bdi appBdi>{{ currentOrder.amountPaid | money }}</bdi>
+                      </dd>
+                    </div>
+                  }
+                  @if (currentOrder.balanceDue > 0) {
+                    <div class="result-summary-dl__row">
+                      <dt>{{ 'paymentResult.receipt.balanceDue' | transloco }}</dt>
+                      <dd class="tabular-nums">
+                        <bdi appBdi>{{ currentOrder.balanceDue | money }}</bdi>
+                      </dd>
+                    </div>
+                  }
+                </dl>
+
+                <div class="result-delivery-box">
+                  <p class="result-delivery-box__label">
+                    {{ 'paymentResult.receipt.deliveryTo' | transloco }}
+                  </p>
+                  <p class="result-delivery-box__text">
+                    {{ getGovernorateName(currentOrder) }} — {{ currentOrder.addressText }}
+                  </p>
+                  <p class="result-delivery-box__meta">
+                    <bdi appBdi>{{ currentOrder.phone }}</bdi>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ currentOrder.createdAtUtc | cairoDate: 'datetime' }}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <hr class="gallery-hairline" />
+
+            <!-- Receipt CTAs -->
+            <div class="result-actions">
+              <a class="result-link-btn" [routerLink]="language.link('account', 'orders')">
+                <span>{{ 'paymentResult.actions.viewOrders' | transloco }}</span>
+                <span class="icon-directional" aria-hidden="true">
+                  <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+                </span>
+              </a>
+
+              @if (canDownloadInvoice()) {
+                <ui-button
+                  variant="secondary"
+                  size="md"
+                  [loading]="downloadingInvoice()"
+                  (pressed)="downloadInvoice()"
+                >
+                  <lucide-icon uiButtonStart [img]="DownloadIcon" [size]="15" aria-hidden="true" />
+                  {{ 'paymentResult.actions.downloadInvoice' | transloco }}
+                </ui-button>
+              }
+
+              <a class="result-text-link" [routerLink]="language.link('store')">
+                {{ 'paymentResult.actions.continueExploring' | transloco }}
+              </a>
+            </div>
+          </article>
+        }
+      }
+
+      @case ('awaiting_retry') {
+        @if (order(); as currentOrder) {
+          <article class="result-card result-card--center" aria-live="polite">
+            <div class="result-emblem result-emblem--warning" aria-hidden="true">
+              <lucide-icon [img]="CardIcon" [size]="26" [strokeWidth]="1.5" />
+            </div>
+
+            <p class="gallery-eyebrow result-eyebrow--warning">
+              {{ 'paymentResult.retry.eyebrow' | transloco }}
+            </p>
+            <h1 class="result-title font-display">
+              {{ 'paymentResult.retry.title' | transloco }}
+            </h1>
+            <p class="result-desc">
+              {{
+                initFailedHint()
+                  ? ('paymentResult.retry.initFailedDesc' | transloco)
+                  : ('paymentResult.retry.description' | transloco)
+              }}
+            </p>
+
+            <div class="result-order-pill">
+              <span class="result-order-pill__label">
+                {{ 'paymentResult.orderNumberLabel' | transloco }}
+              </span>
+              <bdi dir="ltr" class="result-order-pill__code tabular-nums">
+                {{ currentOrder.orderNumber }}
+              </bdi>
+              <span class="result-order-pill__amount tabular-nums">
+                <bdi appBdi>{{ currentOrder.balanceDue || currentOrder.total | money }}</bdi>
+              </span>
+            </div>
+
+            @if (formattedCountdown(); as countdown) {
+              <div class="result-countdown result-countdown--warning">
+                <lucide-icon [img]="ClockIcon" [size]="15" aria-hidden="true" />
+                <span>{{ 'paymentResult.reservationCountdown' | transloco }}:</span>
+                <bdi dir="ltr" class="result-countdown__timer tabular-nums">{{ countdown }}</bdi>
+                @if (currentOrder.reservationExpiresAtUtc; as expUtc) {
+                  <span class="result-countdown__until">
+                    ({{
+                      'paymentResult.untilTime' | transloco: { time: (expUtc | cairoDate: 'time') }
+                    }})
+                  </span>
+                }
+              </div>
+            }
+
+            @if (latestFailedAttempt()?.failureCode; as failCode) {
+              <p class="result-gateway-note">
+                {{ 'paymentResult.retry.gatewayNote' | transloco }}:
+                <bdi dir="ltr">{{ failCode }}</bdi>
+              </p>
+            }
+
+            @if (actionError(); as errMsg) {
+              <div class="result-inline-error" role="alert">
+                <lucide-icon [img]="AlertIcon" [size]="16" aria-hidden="true" />
+                <span>{{ errMsg }}</span>
+              </div>
+            }
+
+            <div class="result-actions">
+              <ui-button
+                variant="primary"
+                size="lg"
+                [loading]="retryingPayment()"
+                (pressed)="retryOnlinePayment()"
+              >
+                <lucide-icon uiButtonStart [img]="CardIcon" [size]="16" aria-hidden="true" />
+                {{ 'paymentResult.actions.retryPayment' | transloco }}
+              </ui-button>
+
+              <ui-button
+                variant="secondary"
+                size="md"
+                [loading]="refreshing()"
+                (pressed)="checkStatusNow()"
+              >
+                <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+                {{ 'paymentResult.actions.checkStatusNow' | transloco }}
+              </ui-button>
+            </div>
+          </article>
+        }
+      }
+
+      @case ('expired') {
+        @if (order(); as currentOrder) {
+          <article class="result-card result-card--center" aria-live="polite">
+            <div class="result-emblem result-emblem--danger" aria-hidden="true">
+              <lucide-icon [img]="ExpiredIcon" [size]="26" [strokeWidth]="1.5" />
+            </div>
+
+            <p class="gallery-eyebrow result-eyebrow--danger">
+              {{ 'paymentResult.expired.eyebrow' | transloco }}
+            </p>
+            <h1 class="result-title font-display">
+              {{ 'paymentResult.expired.title' | transloco }}
+            </h1>
+            <p class="result-desc">{{ 'paymentResult.expired.description' | transloco }}</p>
+
+            <div class="result-order-pill">
+              <span class="result-order-pill__label">
+                {{ 'paymentResult.orderNumberLabel' | transloco }}
+              </span>
+              <bdi dir="ltr" class="result-order-pill__code tabular-nums">
+                {{ currentOrder.orderNumber }}
+              </bdi>
+              <ui-badge variant="danger" size="sm">
+                {{ 'paymentResult.badges.expired' | transloco }}
+              </ui-badge>
+            </div>
+
+            <div class="result-actions">
+              <a class="result-link-btn" [routerLink]="language.link('store')">
+                <span>{{ 'paymentResult.actions.returnToGallery' | transloco }}</span>
+                <span class="icon-directional" aria-hidden="true">
+                  <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+                </span>
+              </a>
+              <a
+                class="result-link-btn result-link-btn--secondary"
+                [routerLink]="language.link('account', 'orders')"
+              >
+                {{ 'paymentResult.actions.viewOrders' | transloco }}
+              </a>
+            </div>
+          </article>
+        }
+      }
+
+      @case ('anomaly') {
+        @if (order(); as currentOrder) {
+          <article class="result-card result-card--center" aria-live="polite">
+            <div class="result-emblem result-emblem--warning" aria-hidden="true">
+              <lucide-icon [img]="ShieldAlertIcon" [size]="26" [strokeWidth]="1.5" />
+            </div>
+
+            <p class="gallery-eyebrow result-eyebrow--warning">
+              {{ 'paymentResult.anomaly.eyebrow' | transloco }}
+            </p>
+            <h1 class="result-title font-display">
+              {{ 'paymentResult.anomaly.title' | transloco }}
+            </h1>
+            <p class="result-desc">{{ 'paymentResult.anomaly.description' | transloco }}</p>
+
+            <div class="result-order-pill">
+              <span class="result-order-pill__label">
+                {{ 'paymentResult.orderNumberLabel' | transloco }}
+              </span>
+              <bdi dir="ltr" class="result-order-pill__code tabular-nums">
+                {{ currentOrder.orderNumber }}
+              </bdi>
+              <ui-badge variant="warning" size="sm">
+                {{ 'paymentResult.badges.refundPending' | transloco }}
+              </ui-badge>
+            </div>
+
+            <div class="result-actions">
+              <a class="result-link-btn" [routerLink]="language.link('account', 'orders')">
+                {{ 'paymentResult.actions.viewOrders' | transloco }}
+              </a>
+              <a
+                class="result-link-btn result-link-btn--secondary"
+                [routerLink]="language.link('store')"
+              >
+                {{ 'paymentResult.actions.continueExploring' | transloco }}
+              </a>
+            </div>
+          </article>
+        }
+      }
+    }
+  </div>
+</section>

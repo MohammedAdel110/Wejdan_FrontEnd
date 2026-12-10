@@ -1,0 +1,195 @@
+<section class="hero" [class.hero--with-banner]="hasBanner()">
+  <div class="hero__backdrop" aria-hidden="true"></div>
+
+  <div class="gallery-container hero__grid">
+    <!-- Editorial Typography Column -->
+    <div class="hero__editorial">
+      <div class="hero-eyebrow-reveal hero__eyebrow-row">
+        <span class="hero__eyebrow-rule" aria-hidden="true"></span>
+        <span class="gallery-eyebrow">{{ 'home.hero.eyebrow' | transloco }}</span>
+      </div>
+
+      <h1 class="hero__headline font-display">
+        <span class="hero-line-mask">
+          <span class="hero-line-inner">{{ 'home.hero.headlineLine1' | transloco }}</span>
+        </span>
+        <span class="hero-line-mask">
+          <span class="hero-line-inner hero__headline-accent">
+            {{ 'home.hero.headlineLine2' | transloco }}
+          </span>
+        </span>
+      </h1>
+
+      <hr class="gallery-hairline hero-hairline-reveal hero__rule" />
+
+      <p class="hero__lead hero-copy-reveal">
+        {{ 'home.hero.lead' | transloco }}
+      </p>
+
+      <div class="hero__actions hero-copy-reveal">
+        <a class="hero__cta hero__cta--primary" [routerLink]="language.link('store')">
+          <span>{{ 'home.hero.browseCta' | transloco }}</span>
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="ArrowIcon" [size]="16" [strokeWidth]="1.6" />
+          </span>
+        </a>
+
+        <a class="hero__cta hero__cta--secondary" [routerLink]="language.link('commission', 'new')">
+          <span>{{ 'home.hero.commissionCta' | transloco }}</span>
+        </a>
+      </div>
+
+      <div class="hero__scroll-cue hero-copy-reveal" aria-hidden="true">
+        <span class="hero__scroll-line"></span>
+        <span class="hero__scroll-label">{{ 'home.hero.scrollCue' | transloco }}</span>
+      </div>
+    </div>
+
+    <!-- Spotlighted Museum Frame Column -->
+    <div
+      class="hero__stage hero-stage-curtain"
+      (mouseenter)="hovered.set(true)"
+      (mouseleave)="hovered.set(false)"
+    >
+      <div class="hero__spotlight-box hero-stage-parallax">
+        <div class="hero__spotlight-glow" aria-hidden="true"></div>
+
+        @if (activeArtwork(); as art) {
+          <!-- Live Curated Hero Artwork -->
+          <a
+            class="hero__artwork-frame"
+            [routerLink]="language.link('artworks', art.slug)"
+            [attr.aria-label]="art.title"
+          >
+            <div class="hero__artwork-matte">
+              @if (activeImageSrc(); as src) {
+                <img
+                  class="hero__artwork-img no-rtl-flip"
+                  appWatermarkProtect
+                  [src]="src"
+                  [alt]="art.coverImage?.alt || art.title"
+                  fetchpriority="high"
+                  decoding="async"
+                  (error)="markImageFailed(art.id)"
+                />
+              } @else {
+                <div class="hero__linen-canvas no-rtl-flip" aria-hidden="true">
+                  <div class="hero__linen-border">
+                    <img
+                      src="/brand/wejdan-logo-header-dark.png"
+                      alt=""
+                      width="120"
+                      height="94"
+                      class="hero__linen-logo no-rtl-flip"
+                      draggable="false"
+                    />
+                    <span class="hero__linen-title font-display">{{ art.title }}</span>
+                    <span class="hero__linen-meta tabular-nums">
+                      <bdi appBdi>{{ formatDimensions(art) }}</bdi>
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+          </a>
+
+          <!-- Museum Placard & Slide Controls -->
+          <div class="hero__placard">
+            <div class="hero__placard-info">
+              <span class="hero__placard-kicker">
+                {{ art.categoryName || ('home.hero.slideLabel' | transloco) }}
+              </span>
+              <h2 class="hero__placard-title font-display">
+                <a [routerLink]="language.link('artworks', art.slug)">{{ art.title }}</a>
+              </h2>
+              <p class="hero__placard-specs">
+                @if (art.mediumName) {
+                  <span>{{ art.mediumName }}</span>
+                  <span aria-hidden="true">·</span>
+                }
+                <bdi appBdi class="tabular-nums">{{ formatDimensions(art) }}</bdi>
+                <span aria-hidden="true">·</span>
+                <span class="hero__placard-price tabular-nums">{{ art.basePrice | money }}</span>
+              </p>
+            </div>
+
+            <a class="hero__placard-link" [routerLink]="language.link('artworks', art.slug)">
+              <span>{{ 'home.hero.viewArtwork' | transloco }}</span>
+              <span class="icon-directional" aria-hidden="true">
+                <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+              </span>
+            </a>
+          </div>
+
+          @if (artworks().length > 1) {
+            <div class="hero__controls">
+              <span class="hero__counter tabular-nums">{{ activeSlideCounter() }}</span>
+
+              <div class="hero__progress-track" aria-hidden="true">
+                <span
+                  class="hero__progress-fill"
+                  [style.inline-size.%]="slideProgressPercent()"
+                ></span>
+              </div>
+
+              <div class="hero__arrows">
+                <button
+                  type="button"
+                  class="hero__arrow-btn"
+                  [attr.aria-label]="'home.hero.prevSlide' | transloco"
+                  (click)="prevSlide()"
+                >
+                  <span class="icon-directional" aria-hidden="true">
+                    <lucide-icon [img]="PrevIcon" [size]="16" [strokeWidth]="1.5" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="hero__arrow-btn"
+                  [attr.aria-label]="'home.hero.nextSlide' | transloco"
+                  (click)="nextSlide()"
+                >
+                  <span class="icon-directional" aria-hidden="true">
+                    <lucide-icon [img]="NextIcon" [size]="16" [strokeWidth]="1.5" />
+                  </span>
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <!-- Curated Museum Centerpiece Fallback when Hero Curation is Empty -->
+          <div class="hero__fallback-canvas">
+            <div class="hero__fallback-matte">
+              <div class="hero__fallback-inner">
+                <span class="hero__fallback-kicker">
+                  {{ 'home.hero.fallbackEyebrow' | transloco }}
+                </span>
+                <app-brand-logo size="hero" [priority]="true" />
+                <span class="hero__fallback-rule" aria-hidden="true"></span>
+                <h2 class="hero__fallback-title font-display">
+                  {{ 'home.hero.fallbackTitle' | transloco }}
+                </h2>
+                <p class="hero__fallback-caption">
+                  {{ 'home.hero.fallbackCaption' | transloco }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero__placard">
+            <div class="hero__placard-info">
+              <span class="hero__placard-kicker">{{ 'brand.subtitle' | transloco }}</span>
+              <p class="hero__placard-specs">{{ 'home.hero.fallbackEdition' | transloco }}</p>
+            </div>
+            <a class="hero__placard-link" [routerLink]="language.link('store')">
+              <span>{{ 'home.hero.browseCta' | transloco }}</span>
+              <span class="icon-directional" aria-hidden="true">
+                <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+              </span>
+            </a>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

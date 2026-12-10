@@ -1,0 +1,278 @@
+<section class="ap-page" [attr.aria-label]="'admin.promos.pageAria' | transloco">
+  <header class="ap-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.promos.eyebrow' | transloco }}</p>
+      <h1 class="ap-title font-display">{{ 'admin.promos.title' | transloco }}</h1>
+      <p class="ap-subtitle">{{ 'admin.promos.subtitle' | transloco }}</p>
+    </div>
+
+    <ui-button variant="primary" size="md" (pressed)="openCreate()">
+      <lucide-icon uiButtonStart [img]="PlusIcon" [size]="15" aria-hidden="true" />
+      {{ 'admin.promos.addCta' | transloco }}
+    </ui-button>
+  </header>
+
+  <section class="ap-filters">
+    <div class="ap-filters__grid">
+      <div class="ap-field ap-field--search">
+        <label class="ap-label" for="admin-promo-search">
+          {{ 'admin.promos.searchLabel' | transloco }}
+        </label>
+        <ui-input
+          inputId="admin-promo-search"
+          type="search"
+          dir="ltr"
+          [placeholder]="'admin.promos.searchPlaceholder' | transloco"
+          [value]="searchText()"
+          (valueChange)="onSearchInput($event)"
+        >
+          <lucide-icon uiInputStart [img]="SearchIcon" [size]="15" aria-hidden="true" />
+        </ui-input>
+      </div>
+
+      <div class="ap-field">
+        <label class="ap-label" for="admin-promo-status">
+          {{ 'admin.promos.colStatus' | transloco }}
+        </label>
+        <ui-select
+          inputId="admin-promo-status"
+          [options]="statusOptions()"
+          [value]="statusFilter()"
+          (valueChange)="onStatusFilterChange($event)"
+        />
+      </div>
+    </div>
+  </section>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.promos.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading()"
+      [empty]="visiblePromos().length === 0 && store.initialized()"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="5"
+      [skeletonCols]="7"
+      [caption]="'admin.promos.tableCaption' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'admin.promos.colCode' | transloco }}</th>
+        <th scope="col">{{ 'admin.promos.colDiscount' | transloco }}</th>
+        <th scope="col">{{ 'admin.promos.colScope' | transloco }}</th>
+        <th scope="col">{{ 'admin.promos.colUsage' | transloco }}</th>
+        <th scope="col">{{ 'admin.promos.colWindow' | transloco }}</th>
+        <th scope="col">{{ 'admin.promos.colStatus' | transloco }}</th>
+        <th scope="col">{{ 'admin.promos.colActions' | transloco }}</th>
+      </tr>
+
+      <ng-container uiTableBody>
+        @for (promo of visiblePromos(); track promo.id) {
+          @let life = lifecycleStatus(promo);
+          <tr>
+            <td>
+              <div class="ap-stack">
+                <strong class="ap-code tabular-nums">
+                  <bdi dir="ltr">{{ promo.code }}</bdi>
+                </strong>
+                @if (promo.showOnLanding) {
+                  <ui-badge variant="info" size="sm">
+                    <lucide-icon [img]="SparklesIcon" [size]="11" aria-hidden="true" />
+                    {{ 'admin.promos.promotedBadge' | transloco }}
+                  </ui-badge>
+                }
+              </div>
+            </td>
+
+            <td class="ap-nowrap tabular-nums">
+              <div class="ap-stack">
+                <strong>
+                  @if (promo.discountType === PromoDiscountType.Percentage) {
+                    <bdi dir="ltr">{{ promo.value }}%</bdi>
+                  } @else {
+                    <bdi dir="ltr">{{ promo.value | money }}</bdi>
+                  }
+                </strong>
+                @if (promo.minOrderValue && promo.minOrderValue > 0) {
+                  <span class="ap-muted">
+                    {{ 'admin.promos.minOrderPrefix' | transloco }}
+                    <bdi dir="ltr">{{ promo.minOrderValue | money }}</bdi>
+                  </span>
+                }
+              </div>
+            </td>
+
+            <td>
+              <ui-badge variant="neutral" size="sm">
+                {{ scopeKey(promo.scope) | transloco }}
+              </ui-badge>
+            </td>
+
+            <td class="ap-nowrap tabular-nums">
+              <bdi dir="ltr">
+                {{ promo.usedCount }} / {{ promo.maxTotalUses !== null ? promo.maxTotalUses : '∞' }}
+              </bdi>
+            </td>
+
+            <td class="ap-muted tabular-nums">
+              <div class="ap-stack">
+                <bdi dir="ltr">{{ promo.startsAtUtc | cairoDate: 'datetime' }}</bdi>
+                <bdi dir="ltr">{{ promo.endsAtUtc | cairoDate: 'datetime' }}</bdi>
+              </div>
+            </td>
+
+            <td>
+              <ui-badge [variant]="lifecycleVariant(life)" size="sm" [dot]="true">
+                {{ 'admin.schedule.' + life | transloco }}
+              </ui-badge>
+            </td>
+
+            <td>
+              <div class="ap-actions">
+                <button
+                  type="button"
+                  class="ap-pill-btn"
+                  [disabled]="store.mutatingId() === promo.id"
+                  (click)="toggleField(promo, 'isActive')"
+                >
+                  {{
+                    (promo.isActive ? 'admin.promos.disable' : 'admin.promos.enable') | transloco
+                  }}
+                </button>
+
+                <button
+                  type="button"
+                  class="ap-pill-btn"
+                  [disabled]="store.mutatingId() === promo.id"
+                  (click)="toggleField(promo, 'showOnLanding')"
+                >
+                  {{
+                    (promo.showOnLanding ? 'admin.promos.unpromote' : 'admin.promos.promote')
+                      | transloco
+                  }}
+                </button>
+
+                <button
+                  type="button"
+                  class="ap-icon-btn"
+                  [attr.title]="'admin.promos.usageReportCta' | transloco"
+                  [attr.aria-label]="'admin.promos.usageReportCta' | transloco"
+                  (click)="openUsageReport(promo)"
+                >
+                  <lucide-icon [img]="ChartIcon" [size]="14" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="ap-icon-btn"
+                  [attr.aria-label]="'common.edit' | transloco"
+                  (click)="openEdit(promo)"
+                >
+                  <lucide-icon [img]="EditIcon" [size]="14" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="ap-icon-btn ap-icon-btn--danger"
+                  [disabled]="store.mutatingId() === promo.id"
+                  [attr.aria-label]="'common.delete' | transloco"
+                  (click)="confirmDeleteOrDeactivate(promo)"
+                >
+                  <lucide-icon [img]="TrashIcon" [size]="14" aria-hidden="true" />
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </ng-container>
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [compact]="true"
+          [title]="'admin.promos.emptyTitle' | transloco"
+          [description]="'admin.promos.emptyDesc' | transloco"
+        >
+          <ui-button variant="primary" size="sm" (pressed)="openCreate()">
+            {{ 'admin.promos.addCta' | transloco }}
+          </ui-button>
+        </ui-empty-state>
+      </div>
+
+      @if (store.totalCount() > 0) {
+        <ui-pagination
+          uiTableFooter
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 25, 50]"
+          [disabled]="store.loading()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      }
+    </ui-table>
+  }
+
+  <app-admin-promo-modal
+    [open]="modalOpen()"
+    [promo]="editingPromo()"
+    (openChange)="modalOpen.set($event)"
+  />
+
+  <ui-modal
+    [open]="usageModalOpen()"
+    [eyebrow]="'admin.promos.usageModal.eyebrow' | transloco"
+    [title]="store.usageReport()?.code ?? ('admin.promos.usageModal.title' | transloco)"
+    size="md"
+    (openChange)="usageModalOpen.set($event)"
+    (closed)="store.clearUsageReport()"
+  >
+    @if (store.loadingUsage()) {
+      <p class="ap-muted">{{ 'common.loading' | transloco }}</p>
+    } @else if (store.usageReport(); as report) {
+      <div class="ap-usage-stats">
+        <div class="ap-stat">
+          <span class="ap-muted">{{ 'admin.promos.usageModal.activeUses' | transloco }}</span>
+          <strong class="tabular-nums"
+            ><bdi dir="ltr">{{ report.activeUses }}</bdi></strong
+          >
+        </div>
+        <div class="ap-stat">
+          <span class="ap-muted">{{ 'admin.promos.usageModal.releasedUses' | transloco }}</span>
+          <strong class="tabular-nums"
+            ><bdi dir="ltr">{{ report.releasedUses }}</bdi></strong
+          >
+        </div>
+        <div class="ap-stat">
+          <span class="ap-muted">{{ 'admin.promos.usageModal.totalDiscount' | transloco }}</span>
+          <strong class="tabular-nums">
+            <bdi dir="ltr">{{ report.totalActiveDiscountAmount | money }}</bdi>
+          </strong>
+        </div>
+      </div>
+
+      @if (report.usages.length === 0) {
+        <p class="ap-muted">{{ 'admin.promos.usageModal.empty' | transloco }}</p>
+      } @else {
+        <ul class="ap-usage-list">
+          @for (u of report.usages; track u.usageId) {
+            <li class="ap-usage-row">
+              <div>
+                <strong
+                  ><bdi dir="ltr">{{ u.orderNumber }}</bdi></strong
+                >
+                <span class="ap-muted"> · {{ u.customerName }}</span>
+              </div>
+              <div class="tabular-nums">
+                <bdi dir="ltr">{{ u.discountAmount | money }}</bdi>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </ui-modal>
+</section>

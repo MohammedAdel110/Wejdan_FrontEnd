@@ -1,0 +1,223 @@
+<section class="staff-auth-stage" [attr.aria-label]="'auth.staff.pageAria' | transloco">
+  <div class="gallery-container staff-auth-stage__container">
+    <article class="staff-card">
+      <div class="staff-card__ribbon" aria-hidden="true"></div>
+
+      <header class="staff-card__header">
+        <div class="staff-card__top-row">
+          <app-brand-logo size="sm" />
+          <ui-badge variant="info" size="sm">
+            {{
+              step() === 'credentials'
+                ? ('auth.staff.step1Badge' | transloco)
+                : ('auth.staff.step2Badge' | transloco)
+            }}
+          </ui-badge>
+        </div>
+
+        <p class="gallery-eyebrow">{{ 'auth.staff.eyebrow' | transloco }}</p>
+        <h1 class="staff-card__title font-display">
+          {{
+            step() === 'credentials'
+              ? ('auth.staff.title' | transloco)
+              : ('auth.staff.twoFactorTitle' | transloco)
+          }}
+        </h1>
+        <p class="staff-card__subtitle">
+          {{
+            step() === 'credentials'
+              ? ('auth.staff.subtitle' | transloco)
+              : ('auth.staff.twoFactorSubtitle' | transloco)
+          }}
+        </p>
+      </header>
+
+      <hr class="gallery-hairline" />
+
+      <div class="staff-card__body">
+        @if (errorMessage(); as error) {
+          <div
+            class="staff-alert"
+            [class.staff-alert--lockout]="isLockedOut()"
+            role="alert"
+            aria-live="polite"
+          >
+            <lucide-icon
+              class="staff-alert__icon"
+              [img]="AlertIcon"
+              [size]="18"
+              [strokeWidth]="1.6"
+              aria-hidden="true"
+            />
+            <div class="staff-alert__content">
+              <p class="staff-alert__text">{{ error }}</p>
+              @if (lockoutSeconds() > 0) {
+                <p class="staff-alert__countdown tabular-nums">
+                  {{ 'auth.staff.lockoutCountdown' | transloco }}
+                  <bdi appBdi>{{ lockoutFormatted() }}</bdi>
+                </p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (step() === 'credentials') {
+          <form class="staff-form" [formGroup]="credentialsForm" (ngSubmit)="submitCredentials()">
+            <ui-field
+              [label]="'auth.staff.emailLabel' | transloco"
+              [required]="true"
+              [error]="getEmailError()"
+            >
+              <ui-input
+                type="email"
+                name="staffEmail"
+                dir="ltr"
+                autocomplete="username"
+                [placeholder]="'auth.staff.emailPlaceholder' | transloco"
+                formControlName="email"
+              />
+            </ui-field>
+
+            <ui-field
+              [label]="'auth.staff.passwordLabel' | transloco"
+              [required]="true"
+              [hint]="'auth.staff.passwordHint' | transloco"
+              [error]="getPasswordError()"
+            >
+              <ui-input
+                [type]="showPassword() ? 'text' : 'password'"
+                name="staffPassword"
+                dir="ltr"
+                autocomplete="current-password"
+                [placeholder]="'auth.staff.passwordPlaceholder' | transloco"
+                formControlName="password"
+              >
+                <button
+                  uiInputEnd
+                  type="button"
+                  class="password-toggle-btn"
+                  [attr.aria-label]="
+                    showPassword()
+                      ? ('auth.staff.hidePassword' | transloco)
+                      : ('auth.staff.showPassword' | transloco)
+                  "
+                  [attr.aria-pressed]="showPassword()"
+                  (click)="togglePasswordVisibility()"
+                >
+                  <lucide-icon
+                    [img]="showPassword() ? EyeOffIcon : EyeIcon"
+                    [size]="17"
+                    [strokeWidth]="1.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              </ui-input>
+            </ui-field>
+
+            <ui-button
+              type="submit"
+              variant="primary"
+              size="lg"
+              [fullWidth]="true"
+              [loading]="submitting()"
+            >
+              <lucide-icon uiButtonStart [img]="LockIcon" [size]="16" aria-hidden="true" />
+              {{ 'auth.staff.continueToTwoFactor' | transloco }}
+            </ui-button>
+          </form>
+        } @else {
+          <div class="staff-account-pill">
+            <lucide-icon [img]="ShieldIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+            <span class="staff-account-pill__email">
+              <bdi appBdi>{{ authenticatedEmail() }}</bdi>
+            </span>
+          </div>
+
+          <form class="staff-form" [formGroup]="twoFactorForm" (ngSubmit)="submitTwoFactor()">
+            <ui-field
+              [label]="
+                useRecoveryCode()
+                  ? ('auth.staff.recoveryCodeLabel' | transloco)
+                  : ('auth.staff.totpCodeLabel' | transloco)
+              "
+              [required]="true"
+              [hint]="
+                useRecoveryCode()
+                  ? ('auth.staff.recoveryCodeHint' | transloco)
+                  : ('auth.staff.totpCodeHint' | transloco)
+              "
+              [error]="getCodeError()"
+            >
+              <bdi dir="ltr" class="otp-bdi-wrap">
+                <ui-input
+                  type="text"
+                  name="staffTwoFactorCode"
+                  dir="ltr"
+                  [inputmode]="useRecoveryCode() ? 'text' : 'numeric'"
+                  [autocomplete]="useRecoveryCode() ? 'off' : 'one-time-code'"
+                  [maxlength]="useRecoveryCode() ? 32 : 6"
+                  [placeholder]="useRecoveryCode() ? 'XXXX-XXXX' : '000000'"
+                  formControlName="code"
+                />
+              </bdi>
+            </ui-field>
+
+            <ui-button
+              type="submit"
+              variant="accent"
+              size="lg"
+              [fullWidth]="true"
+              [loading]="submitting()"
+              [disabled]="!challengeToken()"
+            >
+              <lucide-icon uiButtonStart [img]="ShieldIcon" [size]="16" aria-hidden="true" />
+              {{ 'auth.staff.verifyAndSignIn' | transloco }}
+            </ui-button>
+
+            <div class="staff-twofactor-actions">
+              <button type="button" class="staff-text-btn" (click)="toggleRecoveryMode()">
+                <lucide-icon [img]="KeyIcon" [size]="14" [strokeWidth]="1.5" aria-hidden="true" />
+                <span>
+                  {{
+                    useRecoveryCode()
+                      ? ('auth.staff.useAuthenticatorCode' | transloco)
+                      : ('auth.staff.useRecoveryCode' | transloco)
+                  }}
+                </span>
+              </button>
+
+              <button type="button" class="staff-text-btn" (click)="backToCredentials()">
+                <lucide-icon
+                  class="icon-directional"
+                  [img]="BackIcon"
+                  [size]="14"
+                  [strokeWidth]="1.5"
+                  aria-hidden="true"
+                />
+                <span>{{ 'auth.staff.backToCredentials' | transloco }}</span>
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <hr class="gallery-hairline" />
+
+      <footer class="staff-card__footer">
+        <a class="staff-back-link" [routerLink]="language.link('sign-in')">
+          <lucide-icon
+            class="icon-directional"
+            [img]="BackIcon"
+            [size]="14"
+            [strokeWidth]="1.5"
+            aria-hidden="true"
+          />
+          <span>{{ 'auth.staff.backToCollectorSignIn' | transloco }}</span>
+        </a>
+        <a class="staff-back-link" [routerLink]="language.link('staff', 'accept-invite')">
+          {{ 'auth.staff.haveInviteLink' | transloco }}
+        </a>
+      </footer>
+    </article>
+  </div>
+</section>

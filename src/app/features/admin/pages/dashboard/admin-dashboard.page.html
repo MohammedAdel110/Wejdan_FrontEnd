@@ -1,0 +1,450 @@
+<section class="ad-page" [attr.aria-label]="'admin.dashboard.pageAria' | transloco">
+  <header class="ad-header">
+    <div class="ad-header__copy">
+      <p class="gallery-eyebrow">{{ 'admin.dashboard.eyebrow' | transloco }}</p>
+      <h1 class="ad-header__title font-display">{{ 'admin.dashboard.title' | transloco }}</h1>
+      <p class="ad-header__subtitle">{{ 'admin.dashboard.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="ad-header__actions">
+      @if (store.metrics(); as m) {
+        <span class="ad-updated">
+          {{
+            'admin.dashboard.updatedAt' | transloco: { time: (m.computedAtUtc | cairoDate: 'time') }
+          }}
+        </span>
+      }
+      <ui-button
+        variant="secondary"
+        size="sm"
+        [loading]="store.loading() || store.refreshing()"
+        (pressed)="refresh()"
+      >
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="14" aria-hidden="true" />
+        {{ 'admin.dashboard.refresh' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  @if (store.loading() && !store.initialized()) {
+    <div class="ad-kpi-grid" aria-busy="true">
+      @for (idx of [1, 2, 3, 4]; track idx) {
+        <div class="ad-card ad-kpi-skeleton">
+          <ui-skeleton variant="text" width="55%" />
+          <ui-skeleton variant="text" width="38%" height="2rem" />
+          <ui-skeleton variant="text" width="70%" />
+        </div>
+      }
+    </div>
+    <div class="ad-card ad-revenue-skeleton">
+      <ui-skeleton variant="text" width="30%" />
+      <div class="ad-revenue-grid">
+        @for (idx of [1, 2, 3]; track idx) {
+          <ui-skeleton variant="rect" height="4.25rem" />
+        }
+      </div>
+    </div>
+  } @else if (store.error(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.dashboard.errorTitle' | transloco"
+      (retry)="refresh()"
+    />
+  } @else if (store.metrics(); as metrics) {
+    <!-- KPI Metrics Grid (FR-ADM-01) -->
+    <div class="ad-kpi-grid">
+      <a
+        class="ad-kpi-card"
+        [routerLink]="language.link('admin', 'orders')"
+        [queryParams]="{ status: OrderStatus.Pending }"
+      >
+        <div class="ad-kpi-card__top">
+          <span class="ad-kpi-card__label">{{ 'admin.dashboard.kpi.newOrders' | transloco }}</span>
+          <lucide-icon
+            [img]="OrdersIcon"
+            [size]="17"
+            class="ad-kpi-card__icon"
+            aria-hidden="true"
+          />
+        </div>
+        <p class="ad-kpi-card__value tabular-nums">
+          <bdi dir="ltr">{{ metrics.newOrdersCount }}</bdi>
+        </p>
+        <span class="ad-kpi-card__cta">
+          {{ 'admin.dashboard.kpi.inspectQueue' | transloco }}
+          <lucide-icon [img]="ArrowIcon" [size]="13" class="icon-directional" aria-hidden="true" />
+        </span>
+      </a>
+
+      <a
+        class="ad-kpi-card"
+        [routerLink]="language.link('admin', 'orders')"
+        [queryParams]="{ status: OrderStatus.InProgress }"
+      >
+        <div class="ad-kpi-card__top">
+          <span class="ad-kpi-card__label">
+            {{ 'admin.dashboard.kpi.inProgressOrders' | transloco }}
+          </span>
+          <lucide-icon [img]="ClockIcon" [size]="17" class="ad-kpi-card__icon" aria-hidden="true" />
+        </div>
+        <p class="ad-kpi-card__value tabular-nums">
+          <bdi dir="ltr">{{ metrics.inProgressOrdersCount }}</bdi>
+        </p>
+        <span class="ad-kpi-card__cta">
+          {{ 'admin.dashboard.kpi.inspectQueue' | transloco }}
+          <lucide-icon [img]="ArrowIcon" [size]="13" class="icon-directional" aria-hidden="true" />
+        </span>
+      </a>
+
+      <a
+        class="ad-kpi-card"
+        [routerLink]="language.link('admin', 'commissions')"
+        [queryParams]="{ status: CustomRequestStatus.Submitted }"
+      >
+        <div class="ad-kpi-card__top">
+          <span class="ad-kpi-card__label">
+            {{ 'admin.dashboard.kpi.pendingQuotes' | transloco }}
+          </span>
+          <lucide-icon
+            [img]="CommissionsIcon"
+            [size]="17"
+            class="ad-kpi-card__icon"
+            aria-hidden="true"
+          />
+        </div>
+        <p class="ad-kpi-card__value tabular-nums">
+          <bdi dir="ltr">{{ metrics.pendingQuotesCount }}</bdi>
+        </p>
+        <span class="ad-kpi-card__cta">
+          {{ 'admin.dashboard.kpi.inspectQueue' | transloco }}
+          <lucide-icon [img]="ArrowIcon" [size]="13" class="icon-directional" aria-hidden="true" />
+        </span>
+      </a>
+
+      <a
+        class="ad-kpi-card"
+        [class.ad-kpi-card--alert]="store.totalAttentionCount() > 0"
+        [routerLink]="language.link('admin', 'orders')"
+        [queryParams]="{ paymentStatus: PaymentStatus.RefundPending }"
+      >
+        <div class="ad-kpi-card__top">
+          <span class="ad-kpi-card__label">
+            {{ 'admin.dashboard.kpi.anomaliesAndRefunds' | transloco }}
+          </span>
+          <lucide-icon [img]="AlertIcon" [size]="17" class="ad-kpi-card__icon" aria-hidden="true" />
+        </div>
+        <p class="ad-kpi-card__value tabular-nums">
+          <bdi dir="ltr">{{ store.totalAttentionCount() }}</bdi>
+        </p>
+        <span class="ad-kpi-card__meta">
+          {{
+            'admin.dashboard.kpi.anomaliesMeta'
+              | transloco
+                : {
+                    anomalies: store.openAnomaliesCount(),
+                    refunds: store.refundPendingCount(),
+                  }
+          }}
+        </span>
+      </a>
+    </div>
+
+    <!-- Revenue Strip (FR-ADM-01: Collected Revenue Minus Refunds) -->
+    <section
+      class="ad-card ad-revenue"
+      [attr.aria-label]="'admin.dashboard.revenue.title' | transloco"
+    >
+      <div class="ad-section-head">
+        <div>
+          <p class="gallery-eyebrow">{{ 'admin.dashboard.revenue.eyebrow' | transloco }}</p>
+          <h2 class="ad-section-title font-display">
+            {{ 'admin.dashboard.revenue.title' | transloco }}
+          </h2>
+        </div>
+      </div>
+
+      <div class="ad-revenue-grid">
+        <div class="ad-revenue-cell">
+          <span class="ad-revenue-cell__label">{{
+            'admin.dashboard.revenue.today' | transloco
+          }}</span>
+          <strong class="ad-revenue-cell__value tabular-nums">
+            <bdi dir="ltr">{{ metrics.revenueToday | money }}</bdi>
+          </strong>
+        </div>
+        <div class="ad-revenue-cell">
+          <span class="ad-revenue-cell__label">
+            {{ 'admin.dashboard.revenue.last7Days' | transloco }}
+          </span>
+          <strong class="ad-revenue-cell__value tabular-nums">
+            <bdi dir="ltr">{{ metrics.revenue7Days | money }}</bdi>
+          </strong>
+        </div>
+        <div class="ad-revenue-cell">
+          <span class="ad-revenue-cell__label">
+            {{ 'admin.dashboard.revenue.last30Days' | transloco }}
+          </span>
+          <strong class="ad-revenue-cell__value tabular-nums">
+            <bdi dir="ltr">{{ metrics.revenue30Days | money }}</bdi>
+          </strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Payment Anomalies Queue (when present) -->
+    @if (store.openAnomalies().length > 0) {
+      <section class="ad-card ad-card--danger">
+        <div class="ad-section-head">
+          <div>
+            <p class="gallery-eyebrow ad-eyebrow--danger">
+              {{ 'admin.dashboard.anomalies.eyebrow' | transloco }}
+            </p>
+            <h2 class="ad-section-title font-display">
+              {{ 'admin.dashboard.anomalies.title' | transloco }}
+            </h2>
+          </div>
+          <ui-badge variant="danger" size="md">
+            <bdi dir="ltr">{{ store.openAnomaliesCount() }}</bdi>
+          </ui-badge>
+        </div>
+
+        <ul class="ad-anomaly-list">
+          @for (anomaly of store.openAnomalies(); track anomaly.id) {
+            <li class="ad-anomaly-row">
+              <div class="ad-anomaly-row__main">
+                <div class="ad-anomaly-row__top">
+                  <span class="ad-anomaly-row__code">
+                    <bdi dir="ltr">{{ anomaly.reasonCode }}</bdi>
+                  </span>
+                  @if (anomaly.orderNumber) {
+                    <span class="ad-anomaly-row__order">
+                      <bdi dir="ltr">{{ anomaly.orderNumber }}</bdi>
+                    </span>
+                  }
+                  <strong class="tabular-nums">
+                    <bdi dir="ltr">{{ anomaly.amount | money }}</bdi>
+                  </strong>
+                </div>
+                <p class="ad-anomaly-row__meta">
+                  @if (anomaly.gatewayTransactionId) {
+                    <span>
+                      Paymob <bdi dir="ltr">{{ anomaly.gatewayTransactionId }}</bdi> ·
+                    </span>
+                  }
+                  <bdi dir="ltr">{{ anomaly.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+                </p>
+              </div>
+
+              <div class="ad-anomaly-row__actions">
+                @if (anomaly.orderId) {
+                  <a
+                    class="ad-inline-link"
+                    [routerLink]="language.link('admin', 'orders', anomaly.orderId)"
+                  >
+                    {{ 'admin.dashboard.anomalies.openOrder' | transloco }}
+                  </a>
+                }
+                <ui-button variant="secondary" size="sm" (pressed)="openResolveModal(anomaly)">
+                  {{ 'admin.dashboard.anomalies.resolveCta' | transloco }}
+                </ui-button>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Two-Column Operations Grid: Recent Orders + Live SignalR Feed -->
+    <div class="ad-ops-grid">
+      <section class="ad-card">
+        <div class="ad-section-head">
+          <div>
+            <p class="gallery-eyebrow">{{ 'admin.dashboard.recent.eyebrow' | transloco }}</p>
+            <h2 class="ad-section-title font-display">
+              {{ 'admin.dashboard.recent.title' | transloco }}
+            </h2>
+          </div>
+          <a class="ad-inline-link" [routerLink]="language.link('admin', 'orders')">
+            {{ 'admin.dashboard.recent.viewAll' | transloco }}
+            <lucide-icon
+              [img]="ArrowIcon"
+              [size]="14"
+              class="icon-directional"
+              aria-hidden="true"
+            />
+          </a>
+        </div>
+
+        @if (store.recentOrders().length === 0) {
+          <ui-empty-state
+            [compact]="true"
+            [title]="'admin.dashboard.recent.emptyTitle' | transloco"
+            [description]="'admin.dashboard.recent.emptyDesc' | transloco"
+          />
+        } @else {
+          <ul class="ad-recent-list">
+            @for (order of store.recentOrders(); track order.id) {
+              <li>
+                <a class="ad-recent-item" [routerLink]="language.link('admin', 'orders', order.id)">
+                  <div class="ad-recent-item__primary">
+                    <span class="ad-recent-item__num tabular-nums">
+                      <bdi dir="ltr">{{ order.orderNumber }}</bdi>
+                    </span>
+                    <span class="ad-recent-item__customer">{{ order.customerName }}</span>
+                    <span class="ad-recent-item__date">
+                      <bdi dir="ltr">{{ order.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+                    </span>
+                  </div>
+
+                  <div class="ad-recent-item__secondary">
+                    <strong class="ad-recent-item__total tabular-nums">
+                      <bdi dir="ltr">{{ order.total | money }}</bdi>
+                    </strong>
+                    <div class="ad-recent-item__badges">
+                      <ui-badge [variant]="statusVariant(order.status)" size="sm">
+                        {{ statusKey(order.status) | transloco }}
+                      </ui-badge>
+                      <ui-badge [variant]="payVariant(order.paymentStatus)" size="sm">
+                        {{ payKey(order.paymentStatus) | transloco }}
+                      </ui-badge>
+                    </div>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="ad-card">
+        <div class="ad-section-head">
+          <div>
+            <p class="gallery-eyebrow">{{ 'admin.dashboard.feed.eyebrow' | transloco }}</p>
+            <h2 class="ad-section-title font-display">
+              {{ 'admin.dashboard.feed.title' | transloco }}
+            </h2>
+          </div>
+
+          @if (adminLive.liveEvents().length > 0) {
+            <ui-button variant="ghost" size="sm" (pressed)="adminLive.clearFeed()">
+              {{ 'admin.dashboard.feed.clear' | transloco }}
+            </ui-button>
+          }
+        </div>
+
+        @if (!adminLive.soundEnabled()) {
+          <p class="ad-sound-hint">
+            <lucide-icon [img]="RadioIcon" [size]="14" aria-hidden="true" />
+            <span>{{ 'admin.dashboard.feed.soundHint' | transloco }}</span>
+          </p>
+        }
+
+        @if (adminLive.liveEvents().length === 0) {
+          <ui-empty-state
+            [compact]="true"
+            [title]="'admin.dashboard.feed.emptyTitle' | transloco"
+            [description]="'admin.dashboard.feed.emptyDesc' | transloco"
+          />
+        } @else {
+          <ol class="ad-feed-list">
+            @for (item of adminLive.liveEvents(); track item.id) {
+              <li class="ad-feed-item">
+                <div class="ad-feed-item__head">
+                  <ui-badge [variant]="feedBadgeVariant(item.kind)" size="sm" [dot]="true">
+                    {{ feedTitleKey(item.kind) | transloco }}
+                  </ui-badge>
+                  <time class="ad-feed-item__time tabular-nums">
+                    <bdi dir="ltr">{{ item.timestampUtc | cairoDate: 'time' }}</bdi>
+                  </time>
+                </div>
+
+                <p class="ad-feed-item__summary">
+                  @if (item.kind === 'orderCreated' && item.orderNumber) {
+                    <bdi dir="ltr">{{ item.orderNumber }}</bdi>
+                    @if (item.amount !== null && item.amount !== undefined) {
+                      · <bdi dir="ltr">{{ item.amount | money }}</bdi>
+                    }
+                  } @else if (item.kind === 'orderStatusChanged' && item.statusText) {
+                    {{
+                      'admin.live.orderStatusChangedMsg'
+                        | transloco
+                          : {
+                              status: item.statusText,
+                              paymentStatus: item.paymentStatusText ?? '',
+                            }
+                    }}
+                  } @else {
+                    {{ feedBodyKey(item.kind) | transloco }}
+                  }
+                </p>
+
+                @if (item.orderId) {
+                  <a
+                    class="ad-inline-link"
+                    [routerLink]="language.link('admin', 'orders', item.orderId)"
+                  >
+                    {{ 'admin.live.openOrder' | transloco }}
+                  </a>
+                } @else if (item.requestId) {
+                  <a
+                    class="ad-inline-link"
+                    [routerLink]="language.link('admin', 'commissions', item.requestId)"
+                  >
+                    {{ 'admin.live.openCommission' | transloco }}
+                  </a>
+                }
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    </div>
+  }
+</section>
+
+<!-- Resolve Payment Anomaly Modal -->
+<ui-modal
+  [open]="resolvingAnomaly() !== null"
+  [eyebrow]="'admin.dashboard.anomalies.eyebrow' | transloco"
+  [title]="'admin.dashboard.anomalies.resolveTitle' | transloco"
+  size="sm"
+  (closed)="closeResolveModal()"
+>
+  @if (resolvingAnomaly(); as anomaly) {
+    <p class="ad-modal-desc">{{ 'admin.dashboard.anomalies.resolveDesc' | transloco }}</p>
+    <div class="ad-modal-meta">
+      <bdi dir="ltr">{{ anomaly.reasonCode }}</bdi>
+      <span>·</span>
+      <bdi dir="ltr">{{ anomaly.amount | money }}</bdi>
+    </div>
+
+    <ui-field
+      [label]="'admin.dashboard.anomalies.resolveNoteLabel' | transloco"
+      [required]="true"
+      [error]="resolveError()"
+    >
+      <ui-textarea
+        [rows]="3"
+        [maxlength]="1000"
+        [showCount]="true"
+        [placeholder]="'admin.dashboard.anomalies.resolveNotePlaceholder' | transloco"
+        [value]="resolveNote()"
+        (valueChange)="resolveNote.set($event)"
+      />
+    </ui-field>
+  }
+
+  <ng-container uiModalFooter>
+    <ui-button variant="secondary" size="sm" (pressed)="closeResolveModal()">
+      {{ 'common.cancel' | transloco }}
+    </ui-button>
+    <ui-button
+      variant="primary"
+      size="sm"
+      [loading]="store.resolvingAnomalyId() !== null"
+      (pressed)="submitResolveAnomaly()"
+    >
+      {{ 'admin.dashboard.anomalies.resolveConfirm' | transloco }}
+    </ui-button>
+  </ng-container>
+</ui-modal>

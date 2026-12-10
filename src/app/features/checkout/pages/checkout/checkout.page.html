@@ -1,0 +1,567 @@
+<section class="checkout-page" [attr.aria-label]="'checkout.pageAria' | transloco">
+  <div class="gallery-container checkout-container">
+    <div class="sr-only" aria-live="polite" aria-atomic="true">
+      {{ liveAnnouncement() }}
+    </div>
+
+    <!-- Header & Back Link -->
+    <header class="checkout-header">
+      <a class="checkout-back" [routerLink]="language.link('cart')">
+        <span class="icon-directional" aria-hidden="true">
+          <lucide-icon [img]="ArrowLeftIcon" [size]="15" [strokeWidth]="1.6" />
+        </span>
+        <span>{{ 'checkout.backToBag' | transloco }}</span>
+      </a>
+      <p class="gallery-eyebrow">{{ 'checkout.eyebrow' | transloco }}</p>
+      <h1 class="checkout-header__title font-display">{{ 'checkout.title' | transloco }}</h1>
+    </header>
+
+    <hr class="gallery-hairline" />
+
+    <!-- Redirecting to Paymob State -->
+    @if (redirectingToGateway()) {
+      <div class="checkout-redirect-state" role="status" aria-live="polite">
+        <div class="checkout-redirect-spinner" aria-hidden="true"></div>
+        <p class="gallery-eyebrow">{{ 'checkout.redirect.eyebrow' | transloco }}</p>
+        <h2 class="checkout-redirect-title font-display">
+          {{ 'checkout.redirect.title' | transloco }}
+        </h2>
+        <p class="checkout-redirect-desc">{{ 'checkout.redirect.description' | transloco }}</p>
+      </div>
+    } @else if (store.loadingInitial()) {
+      <!-- Loading Skeleton -->
+      <div
+        class="checkout-layout"
+        aria-busy="true"
+        [attr.aria-label]="'common.loading' | transloco"
+      >
+        <div class="checkout-main-col">
+          <div class="checkout-section">
+            <ui-skeleton width="35%" height="1.5rem" />
+            <div class="checkout-address-grid">
+              <ui-skeleton height="8.5rem" />
+              <ui-skeleton height="8.5rem" />
+            </div>
+          </div>
+          <div class="checkout-section">
+            <ui-skeleton width="35%" height="1.5rem" />
+            <ui-skeleton height="5.5rem" />
+            <ui-skeleton height="5.5rem" />
+          </div>
+        </div>
+        <aside class="checkout-summary-col">
+          <div class="checkout-summary-card">
+            <ui-skeleton width="50%" height="1.5rem" />
+            <ui-skeleton height="4rem" />
+            <ui-skeleton height="3rem" />
+            <ui-skeleton height="3.25rem" />
+          </div>
+        </aside>
+      </div>
+    } @else if (store.initialError(); as err) {
+      <div class="checkout-state-wrap">
+        <ui-error-state [error]="err" (retry)="retryInitialLoad()" />
+      </div>
+    } @else if (store.isCartEmpty()) {
+      <div class="checkout-state-wrap">
+        <ui-empty-state
+          [eyebrow]="'cart.empty.eyebrow' | transloco"
+          [title]="'checkout.emptyBag.title' | transloco"
+          [description]="'checkout.emptyBag.description' | transloco"
+        >
+          <lucide-icon uiEmptyIcon [img]="BagIcon" [size]="22" [strokeWidth]="1.5" />
+          <a class="checkout-link-btn" [routerLink]="language.link('store')">
+            {{ 'cart.empty.cta' | transloco }}
+          </a>
+        </ui-empty-state>
+      </div>
+    } @else if (store.hasUnavailableCartItems() || store.availabilityConflict()) {
+      <!-- 409 ARTWORK_UNAVAILABLE / OUT_OF_STOCK Conflict Recovery (FR-CHK-03) -->
+      <div class="checkout-conflict-card" role="alert" aria-live="assertive">
+        <div class="checkout-conflict-card__icon" aria-hidden="true">
+          <lucide-icon [img]="AlertIcon" [size]="24" [strokeWidth]="1.5" />
+        </div>
+        <p class="gallery-eyebrow checkout-conflict-card__eyebrow">
+          {{ 'checkout.conflicts.availabilityEyebrow' | transloco }}
+        </p>
+        <h2 class="checkout-conflict-card__title font-display">
+          {{ 'checkout.conflicts.availabilityTitle' | transloco }}
+        </h2>
+        <p class="checkout-conflict-card__desc">
+          {{
+            store.availabilityConflict()?.message ||
+              ('checkout.conflicts.availabilityDesc' | transloco)
+          }}
+        </p>
+        <div class="checkout-conflict-card__actions">
+          <a class="checkout-link-btn" [routerLink]="language.link('cart')">
+            {{ 'checkout.conflicts.returnToBag' | transloco }}
+          </a>
+          <a
+            class="checkout-link-btn checkout-link-btn--secondary"
+            [routerLink]="language.link('store')"
+          >
+            {{ 'cart.continueExploring' | transloco }}
+          </a>
+        </div>
+      </div>
+    } @else {
+      <!-- Two-Column Editorial Checkout Grid -->
+      <div class="checkout-layout">
+        <!-- Main Steps Column (inline-start) -->
+        <div class="checkout-main-col">
+          <!-- Step 1: Delivery Address (FR-CHK-01 & BR-16) -->
+          <section class="checkout-section" aria-labelledby="checkout-address-heading">
+            <div class="checkout-section__head">
+              <div class="checkout-section__heading">
+                <span class="checkout-step-num tabular-nums">01</span>
+                <div>
+                  <h2 id="checkout-address-heading" class="checkout-section__title font-display">
+                    {{ 'checkout.address.title' | transloco }}
+                  </h2>
+                  <p class="checkout-section__subtitle">
+                    {{ 'checkout.address.subtitle' | transloco }}
+                  </p>
+                </div>
+              </div>
+
+              <ui-button variant="secondary" size="sm" (pressed)="openAddressModal()">
+                <lucide-icon uiButtonStart [img]="PlusIcon" [size]="14" aria-hidden="true" />
+                {{ 'checkout.address.addNew' | transloco }}
+              </ui-button>
+            </div>
+
+            @if (store.sortedAddresses().length === 0) {
+              <ui-empty-state
+                [compact]="true"
+                [title]="'checkout.address.emptyTitle' | transloco"
+                [description]="'checkout.address.emptyDesc' | transloco"
+              >
+                <lucide-icon uiEmptyIcon [img]="MapPinIcon" [size]="20" [strokeWidth]="1.5" />
+                <ui-button variant="primary" size="md" (pressed)="openAddressModal()">
+                  <lucide-icon uiButtonStart [img]="PlusIcon" [size]="14" aria-hidden="true" />
+                  {{ 'checkout.address.addNew' | transloco }}
+                </ui-button>
+              </ui-empty-state>
+            } @else {
+              <div
+                class="checkout-address-grid"
+                role="radiogroup"
+                [attr.aria-label]="'checkout.address.title' | transloco"
+              >
+                @for (address of store.sortedAddresses(); track address.id) {
+                  @let gov = getGovernorateForAddress(address);
+                  @let isSelected = store.selectedAddressId() === address.id;
+                  @let isDisabledGov = gov ? !gov.isDeliveryEnabled : false;
+                  <button
+                    type="button"
+                    role="radio"
+                    class="checkout-address-card"
+                    [class.is-selected]="isSelected"
+                    [class.is-disabled-gov]="isDisabledGov"
+                    [attr.aria-checked]="isSelected"
+                    (click)="onSelectAddress(address.id)"
+                  >
+                    <div class="checkout-address-card__top">
+                      <span class="checkout-radio-dot" aria-hidden="true"></span>
+                      <div class="checkout-address-card__title-group">
+                        <span class="checkout-address-card__gov">
+                          {{ getAddressGovernorateName(address) }}
+                        </span>
+                        <span class="checkout-address-card__city">{{ address.city }}</span>
+                      </div>
+                      <div class="checkout-address-card__badges">
+                        @if (address.isDefault) {
+                          <ui-badge variant="info" size="sm">
+                            {{ 'account.addresses.defaultBadge' | transloco }}
+                          </ui-badge>
+                        }
+                        @if (isDisabledGov) {
+                          <ui-badge variant="danger" size="sm">
+                            {{ 'checkout.address.deliveryUnavailableBadge' | transloco }}
+                          </ui-badge>
+                        }
+                      </div>
+                    </div>
+
+                    <p class="checkout-address-card__details">
+                      {{ address.street }} · {{ 'account.addresses.buildingPrefix' | transloco }}
+                      {{ address.building }}
+                      @if (address.floor) {
+                        <span>
+                          · {{ 'account.addresses.floorPrefix' | transloco }} {{ address.floor }}
+                        </span>
+                      }
+                      @if (address.apartment) {
+                        <span>
+                          · {{ 'account.addresses.apartmentPrefix' | transloco }}
+                          {{ address.apartment }}
+                        </span>
+                      }
+                    </p>
+
+                    @if (gov && gov.isDeliveryEnabled) {
+                      <div class="checkout-address-card__shipping">
+                        <lucide-icon [img]="TruckIcon" [size]="14" aria-hidden="true" />
+                        <span class="tabular-nums">
+                          <bdi appBdi>{{ gov.shippingFee | money }}</bdi>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {{
+                            'checkout.address.estimatedDays'
+                              | transloco: { days: gov.estimatedDays }
+                          }}
+                        </span>
+                      </div>
+                    }
+                  </button>
+                }
+              </div>
+
+              <!-- BR-16 Disabled Governorate Blocking Alert -->
+              @if (store.isDeliveryDisabledForSelectedAddress()) {
+                <div class="checkout-alert checkout-alert--danger" role="alert" aria-live="polite">
+                  <lucide-icon
+                    [img]="AlertIcon"
+                    [size]="18"
+                    [strokeWidth]="1.6"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p class="checkout-alert__title">
+                      {{ 'checkout.address.deliveryBlockedTitle' | transloco }}
+                    </p>
+                    <p class="checkout-alert__text">
+                      {{ 'checkout.address.deliveryBlockedDesc' | transloco }}
+                    </p>
+                  </div>
+                </div>
+              }
+            }
+          </section>
+
+          <!-- Step 2: Payment Method & COD Eligibility (Section 3.5 & BR-17) -->
+          <section class="checkout-section" aria-labelledby="checkout-payment-heading">
+            <div class="checkout-section__head">
+              <div class="checkout-section__heading">
+                <span class="checkout-step-num tabular-nums">02</span>
+                <div>
+                  <h2 id="checkout-payment-heading" class="checkout-section__title font-display">
+                    {{ 'checkout.payment.title' | transloco }}
+                  </h2>
+                  <p class="checkout-section__subtitle">
+                    {{ 'checkout.payment.subtitle' | transloco }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            @if (store.loadingQuote() && !store.quote()) {
+              <div class="checkout-payment-stack" aria-hidden="true">
+                <ui-skeleton height="6.25rem" />
+                <ui-skeleton height="6.25rem" />
+              </div>
+            } @else if (store.quoteError(); as qErr) {
+              @if (qErr.code !== 'DELIVERY_UNAVAILABLE') {
+                <ui-error-state [error]="qErr" (retry)="retryQuote()" />
+              }
+            } @else if (store.quote()) {
+              <div
+                class="checkout-payment-stack"
+                role="radiogroup"
+                [attr.aria-label]="'checkout.payment.title' | transloco"
+              >
+                <!-- Option A: Online Payment via Paymob -->
+                <button
+                  type="button"
+                  role="radio"
+                  class="checkout-payment-card"
+                  [class.is-selected]="store.paymentMethod() === PaymentMethod.Online"
+                  [class.is-disabled]="!store.isOnlineEligible()"
+                  [disabled]="!store.isOnlineEligible()"
+                  [attr.aria-checked]="store.paymentMethod() === PaymentMethod.Online"
+                  (click)="store.selectPaymentMethod(PaymentMethod.Online)"
+                >
+                  <div class="checkout-payment-card__head">
+                    <span class="checkout-radio-dot" aria-hidden="true"></span>
+                    <lucide-icon
+                      class="checkout-payment-card__icon"
+                      [img]="CardIcon"
+                      [size]="20"
+                      [strokeWidth]="1.5"
+                      aria-hidden="true"
+                    />
+                    <div class="checkout-payment-card__titles">
+                      <span class="checkout-payment-card__title">
+                        {{ 'checkout.payment.onlineTitle' | transloco }}
+                      </span>
+                      <span class="checkout-payment-card__subtitle">
+                        {{ 'checkout.payment.onlineSubtitle' | transloco }}
+                      </span>
+                    </div>
+                    <ui-badge variant="info" size="sm">Paymob</ui-badge>
+                  </div>
+
+                  <div class="checkout-payment-card__note">
+                    <lucide-icon [img]="LockIcon" [size]="13" aria-hidden="true" />
+                    <span>{{ 'checkout.payment.paymobAssurance' | transloco }}</span>
+                  </div>
+
+                  @if (!store.isOnlineEligible()) {
+                    <p class="checkout-payment-card__reason">
+                      {{ 'errors.ONLINE_TOTAL_MUST_BE_POSITIVE' | transloco }}
+                    </p>
+                  }
+                </button>
+
+                <!-- Option B: Cash on Delivery (COD — strictly server-evaluated) -->
+                <button
+                  type="button"
+                  role="radio"
+                  class="checkout-payment-card"
+                  [class.is-selected]="store.paymentMethod() === PaymentMethod.Cod"
+                  [class.is-disabled]="!store.isCodEligible()"
+                  [disabled]="!store.isCodEligible()"
+                  [attr.aria-checked]="store.paymentMethod() === PaymentMethod.Cod"
+                  (click)="store.selectPaymentMethod(PaymentMethod.Cod)"
+                >
+                  <div class="checkout-payment-card__head">
+                    <span class="checkout-radio-dot" aria-hidden="true"></span>
+                    <lucide-icon
+                      class="checkout-payment-card__icon"
+                      [img]="CashIcon"
+                      [size]="20"
+                      [strokeWidth]="1.5"
+                      aria-hidden="true"
+                    />
+                    <div class="checkout-payment-card__titles">
+                      <span class="checkout-payment-card__title">
+                        {{ 'checkout.payment.codTitle' | transloco }}
+                      </span>
+                      <span class="checkout-payment-card__subtitle">
+                        {{ 'checkout.payment.codSubtitle' | transloco }}
+                      </span>
+                    </div>
+                    @if (!store.isCodEligible()) {
+                      <ui-badge variant="neutral" size="sm">
+                        {{ 'checkout.payment.codUnavailableBadge' | transloco }}
+                      </ui-badge>
+                    }
+                  </div>
+
+                  @if (!store.isCodEligible() && store.codDisabledReasonMessages().length > 0) {
+                    <ul class="checkout-payment-card__reasons" aria-live="polite">
+                      @for (reason of store.codDisabledReasonMessages(); track $index) {
+                        <li>{{ reason }}</li>
+                      }
+                    </ul>
+                  }
+                </button>
+              </div>
+            }
+          </section>
+        </div>
+
+        <!-- Sticky Server-Quoted Order Summary Column (inline-end) -->
+        <aside
+          class="checkout-summary-col"
+          [attr.aria-label]="'checkout.summary.ariaLabel' | transloco"
+        >
+          <app-checkout-summary
+            [quote]="store.quote()"
+            [lines]="store.enrichedLines()"
+            [paymentMethod]="store.paymentMethod()"
+            [loadingQuote]="store.loadingQuote()"
+            [applyingPromo]="store.applyingPromo()"
+            [deliveryDisabled]="store.isDeliveryDisabledForSelectedAddress()"
+            [promoErrorMessage]="store.promoErrorMessage()"
+            [placeOrderError]="store.placeOrderError()"
+            [placingOrder]="store.placingOrder()"
+            [canPlaceOrder]="store.canPlaceOrder()"
+            (applyPromo)="onApplyPromo($event)"
+            (removePromo)="onRemovePromo()"
+            (placeOrder)="submitOrder()"
+          />
+        </aside>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Inline Add Delivery Address Modal (FR-CHK-01) -->
+<ui-modal
+  [(open)]="addressModalOpen"
+  size="md"
+  [eyebrow]="'account.addresses.modalEyebrow' | transloco"
+  [title]="'account.addresses.addModalTitle' | transloco"
+  (closed)="closeAddressModal()"
+>
+  @if (addressModalError(); as error) {
+    <div class="checkout-alert checkout-alert--danger checkout-alert--modal" role="alert">
+      <lucide-icon [img]="AlertIcon" [size]="17" [strokeWidth]="1.6" aria-hidden="true" />
+      <p class="checkout-alert__text">{{ error }}</p>
+    </div>
+  }
+
+  <form class="checkout-modal-form" [formGroup]="addressForm" (ngSubmit)="saveNewAddress()">
+    <div class="checkout-modal-form__grid">
+      <ui-field
+        [label]="'account.addresses.governorateLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('governorateId')"
+      >
+        <ui-select
+          name="checkoutModalGov"
+          [placeholder]="'account.addresses.governoratePlaceholder' | transloco"
+          [options]="governorateOptions()"
+          formControlName="governorateId"
+        />
+      </ui-field>
+
+      <ui-field
+        [label]="'account.addresses.cityLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('city')"
+      >
+        <ui-input
+          type="text"
+          name="checkoutModalCity"
+          [maxlength]="100"
+          [placeholder]="'account.addresses.cityPlaceholder' | transloco"
+          formControlName="city"
+        />
+      </ui-field>
+
+      <ui-field
+        class="checkout-modal-form__full"
+        [label]="'account.addresses.streetLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('street')"
+      >
+        <ui-input
+          type="text"
+          name="checkoutModalStreet"
+          [maxlength]="250"
+          [placeholder]="'account.addresses.streetPlaceholder' | transloco"
+          formControlName="street"
+        />
+      </ui-field>
+
+      <ui-field
+        [label]="'account.addresses.buildingLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('building')"
+      >
+        <ui-input
+          type="text"
+          name="checkoutModalBuilding"
+          [maxlength]="100"
+          [placeholder]="'account.addresses.buildingPlaceholder' | transloco"
+          formControlName="building"
+        />
+      </ui-field>
+
+      <div class="checkout-modal-form__subgrid">
+        <ui-field [label]="'account.addresses.floorLabel' | transloco">
+          <ui-input
+            type="text"
+            name="checkoutModalFloor"
+            [maxlength]="50"
+            [placeholder]="'account.addresses.floorPlaceholder' | transloco"
+            formControlName="floor"
+          />
+        </ui-field>
+
+        <ui-field [label]="'account.addresses.apartmentLabel' | transloco">
+          <ui-input
+            type="text"
+            name="checkoutModalApartment"
+            [maxlength]="50"
+            [placeholder]="'account.addresses.apartmentPlaceholder' | transloco"
+            formControlName="apartment"
+          />
+        </ui-field>
+      </div>
+
+      <ui-field
+        class="checkout-modal-form__full"
+        [label]="'account.addresses.landmarkLabel' | transloco"
+      >
+        <ui-input
+          type="text"
+          name="checkoutModalLandmark"
+          [maxlength]="250"
+          [placeholder]="'account.addresses.landmarkPlaceholder' | transloco"
+          formControlName="landmark"
+        />
+      </ui-field>
+    </div>
+
+    <ui-checkbox
+      [label]="'account.addresses.setDefaultCheckbox' | transloco"
+      formControlName="isDefault"
+    />
+  </form>
+
+  <ng-container uiModalFooter>
+    <ui-button variant="secondary" size="md" (pressed)="closeAddressModal()">
+      {{ 'ui.confirm.cancel' | transloco }}
+    </ui-button>
+    <ui-button
+      type="submit"
+      variant="primary"
+      size="md"
+      [loading]="store.savingAddress()"
+      (pressed)="saveNewAddress()"
+    >
+      {{ 'account.addresses.saveAddressButton' | transloco }}
+    </ui-button>
+  </ng-container>
+</ui-modal>
+
+<!-- 409 PRICE_CHANGED Recovery Modal (FR-CHK-02 / Section 10.2) -->
+<ui-modal
+  [open]="store.priceChangedConflict() !== null"
+  size="sm"
+  [eyebrow]="'checkout.conflicts.priceChangedEyebrow' | transloco"
+  [title]="'checkout.conflicts.priceChangedTitle' | transloco"
+  (closed)="store.dismissPriceChangedModal()"
+>
+  @if (store.priceChangedConflict(); as conflict) {
+    <p class="price-conflict-desc">{{ 'checkout.conflicts.priceChangedDesc' | transloco }}</p>
+
+    <div class="price-conflict-compare">
+      <div class="price-conflict-compare__col">
+        <span class="price-conflict-compare__label">
+          {{ 'checkout.conflicts.previousTotal' | transloco }}
+        </span>
+        <span class="price-conflict-compare__value price-conflict-compare__value--old tabular-nums">
+          <bdi appBdi>{{ conflict.previousTotal | money }}</bdi>
+        </span>
+      </div>
+      <div class="price-conflict-compare__col">
+        <span class="price-conflict-compare__label">
+          {{ 'checkout.conflicts.updatedTotal' | transloco }}
+        </span>
+        <span class="price-conflict-compare__value price-conflict-compare__value--new tabular-nums">
+          <bdi appBdi>{{ conflict.currentTotal | money }}</bdi>
+        </span>
+      </div>
+    </div>
+  }
+
+  <ng-container uiModalFooter>
+    <ui-button variant="secondary" size="md" (pressed)="store.dismissPriceChangedModal()">
+      {{ 'checkout.conflicts.reviewSummary' | transloco }}
+    </ui-button>
+    <ui-button
+      variant="primary"
+      size="md"
+      [loading]="store.placingOrder()"
+      (pressed)="acceptUpdatedPrice()"
+    >
+      {{ 'checkout.conflicts.acceptAndPlace' | transloco }}
+    </ui-button>
+  </ng-container>
+</ui-modal>

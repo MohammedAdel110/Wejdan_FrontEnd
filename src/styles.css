@@ -1,0 +1,364 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   Wejdan — Contemporary Art Gallery Store Egypt
+   Design System Tokens & Museum Editorial Foundation (SRS 7.1 + NFR-08)
+   Light Mode ([data-theme="light"]) & Luxury Night Mode ([data-theme="dark"])
+   Strict Rule: CSS Logical Properties ONLY (no physical left/right layout)
+   ========================================================================== */
+
+@theme {
+  /* Breakpoints matching SRS 7.1: 640, 768, 1024, 1280 px */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  /* Core Warm Museum Palette (SRS 7.1) */
+  --color-bg: #faf8f4;
+  --color-surface: #f2eee7;
+  --color-surface-elevated: #fffdf9;
+  --color-sand: #c9b79c;
+  --color-ink: #2b2a28;
+  --color-ink-muted: #6b665f;
+  --color-danger: #9b3b32;
+  --color-success: #3f6b4f;
+
+  /* Harmonized Brand Ribbon Accents (sampled from Wejdan Blue Ribbon Calligraphy Logo) */
+  --color-brand-ribbon: #0c6590;
+  --color-brand-ribbon-deep: #013058;
+  --color-brand-ribbon-mist: #8cc2d3;
+}
+
+:root,
+html[data-theme='light'] {
+  color-scheme: light;
+
+  /* --- SRS Light Mode Foundation Tokens --- */
+  --bg: #faf8f4;
+  --surface: #f2eee7;
+  --surface-elevated: #fffdf9;
+  --surface-deep: #1c1b19;
+  --sand: #c9b79c;
+  --sand-hairline: rgba(201, 183, 156, 0.48);
+  --sand-strong: rgba(201, 183, 156, 0.85);
+  --ink: #2b2a28;
+  --ink-hover: #1c1b19;
+  --ink-muted: #6b665f;
+  --ink-subtle: rgba(43, 42, 40, 0.12);
+
+  /* --- Semantic Status Tokens (WCAG 2.2 AA Light) --- */
+  --danger: #9b3b32;
+  --danger-hover: #7f2d25;
+  --danger-on: #ffffff;
+  --danger-soft: rgba(155, 59, 50, 0.09);
+  --danger-border: rgba(155, 59, 50, 0.3);
+  --success: #3f6b4f;
+  --success-soft: rgba(63, 107, 79, 0.1);
+  --success-border: rgba(63, 107, 79, 0.32);
+  --warning: #7a531c;
+  --warning-soft: rgba(122, 83, 28, 0.11);
+  --warning-border: rgba(122, 83, 28, 0.34);
+
+  /* --- Harmonized Wejdan Blue Ribbon Tokens (Light) --- */
+  --brand-ribbon: #0c6590;
+  --brand-ribbon-deep: #013058;
+  --brand-ribbon-mist: #8cc2d3;
+  --brand-ribbon-on: #ffffff;
+  --brand-ribbon-soft: rgba(12, 101, 144, 0.075);
+  --brand-ribbon-border: rgba(12, 101, 144, 0.28);
+  --brand-ribbon-ring: rgba(12, 101, 144, 0.42);
+
+  /* --- Architectural Surface & Chrome Tokens (Light) --- */
+  --header-scrolled-bg: rgba(250, 248, 244, 0.94);
+  --header-scrolled-shadow: 0 1px 16px rgba(43, 42, 40, 0.04);
+  --overlay-backdrop: rgba(28, 27, 25, 0.42);
+  --overlay-backdrop-soft: rgba(28, 27, 25, 0.28);
+  --hero-bg: linear-gradient(155deg, #faf8f4 0%, #f5f1e9 58%, #f2eee7 100%);
+  --hero-fallback-matte-bg: linear-gradient(145deg, #f6f2ea 0%, #eae3d6 100%);
+  --hero-fallback-canvas-bg:
+    repeating-linear-gradient(0deg, rgba(201, 183, 156, 0.09) 0 1px, transparent 1px 8px),
+    radial-gradient(circle at 50% 35%, #fffdf9 0%, #f2eee7 100%);
+  --hero-fallback-border: rgba(1, 48, 88, 0.16);
+  --artist-canvas-bg:
+    repeating-linear-gradient(0deg, rgba(201, 183, 156, 0.08) 0 1px, transparent 1px 9px),
+    linear-gradient(160deg, #fffdf9 0%, #f1ece2 100%);
+  --atelier-band-bg: #013058;
+  --banner-bg: #013058;
+  --card-badge-bg: rgba(250, 248, 244, 0.92);
+  --card-linen-bg:
+    repeating-linear-gradient(0deg, rgba(201, 183, 156, 0.07) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(90deg, rgba(43, 42, 40, 0.03) 0 1px, transparent 1px 6px),
+    radial-gradient(circle at 50% 35%, #faf6ef 0%, #ede6d9 100%);
+  --card-shadow-hover: 0 18px 38px rgba(43, 42, 40, 0.08);
+  --skeleton-shimmer: rgba(201, 183, 156, 0.28);
+  --table-hover-bg: rgba(242, 238, 231, 0.55);
+  --selection-bg: rgba(12, 101, 144, 0.16);
+  --selection-ink: #013058;
+  --grain-opacity: 0.018;
+
+  /* --- Typography Families (LTR default; overridden in :lang(ar) / [dir="rtl"]) --- */
+  --font-display-en: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display-ar: 'Amiri', Georgia, 'Times New Roman', serif;
+  --font-body-ar: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+
+  --font-display: var(--font-display-en);
+  --font-body: var(--font-body-en);
+
+  /* --- 4px Spacing Scale (SRS 7.1) --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* --- Layout Rhythm --- */
+  --container-max: 85rem;
+  --gutter-inline: clamp(1rem, 3.8vw, 3.5rem);
+  --header-height: 5rem;
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* --- Editorial Motion Curves --- */
+  --ease-gallery: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 180ms;
+  --duration-base: 320ms;
+  --duration-slow: 600ms;
+}
+
+/* ==========================================================================
+   Luxury Night Mode (Warm Obsidian, Smoked Charcoal, Champagne Sand,
+   Midnight Prussian & Luminous Cerulean Ribbon — WCAG 2.2 AA+ verified)
+   ========================================================================== */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #11100f;
+  --surface: #191816;
+  --surface-elevated: #211f1c;
+  --surface-deep: #0b0a09;
+  --sand: #c9b596;
+  --sand-hairline: rgba(201, 181, 150, 0.22);
+  --sand-strong: rgba(201, 181, 150, 0.44);
+  --ink: #f2ede4;
+  --ink-hover: #dfd7c9;
+  --ink-muted: #ada599;
+  --ink-subtle: rgba(242, 237, 228, 0.14);
+
+  /* Semantic Status Tokens (WCAG 2.2 AA Night) */
+  --danger: #e57b72;
+  --danger-hover: #ee938b;
+  --danger-on: #190d0c;
+  --danger-soft: rgba(229, 123, 114, 0.14);
+  --danger-border: rgba(229, 123, 114, 0.38);
+  --success: #6db888;
+  --success-soft: rgba(109, 184, 136, 0.14);
+  --success-border: rgba(109, 184, 136, 0.36);
+  --warning: #dfb164;
+  --warning-soft: rgba(223, 177, 100, 0.14);
+  --warning-border: rgba(223, 177, 100, 0.36);
+
+  /* Luminous Cerulean Ribbon Accents (adapted from Wejdan Blue Ribbon Logo) */
+  --brand-ribbon: #5eb0cf;
+  --brand-ribbon-deep: #9ed3e4;
+  --brand-ribbon-mist: #c6e6f0;
+  --brand-ribbon-on: #091926;
+  --brand-ribbon-soft: rgba(94, 176, 207, 0.14);
+  --brand-ribbon-border: rgba(94, 176, 207, 0.36);
+  --brand-ribbon-ring: rgba(158, 211, 228, 0.55);
+
+  /* Architectural Surface & Chrome Tokens (Night) */
+  --header-scrolled-bg: rgba(17, 16, 15, 0.92);
+  --header-scrolled-shadow: 0 1px 22px rgba(0, 0, 0, 0.45);
+  --overlay-backdrop: rgba(5, 5, 4, 0.68);
+  --overlay-backdrop-soft: rgba(5, 5, 4, 0.52);
+  --hero-bg: linear-gradient(155deg, #131210 0%, #1a1815 56%, #11100f 100%);
+  --hero-fallback-matte-bg: linear-gradient(145deg, #25231f 0%, #1a1815 100%);
+  --hero-fallback-canvas-bg:
+    repeating-linear-gradient(0deg, rgba(201, 181, 150, 0.06) 0 1px, transparent 1px 8px),
+    radial-gradient(circle at 50% 32%, #211f1b 0%, #151412 100%);
+  --hero-fallback-border: rgba(201, 181, 150, 0.28);
+  --artist-canvas-bg:
+    repeating-linear-gradient(0deg, rgba(201, 181, 150, 0.06) 0 1px, transparent 1px 9px),
+    linear-gradient(160deg, #22201c 0%, #171513 100%);
+  --atelier-band-bg: #07233b;
+  --banner-bg: #092944;
+  --card-badge-bg: rgba(19, 18, 16, 0.9);
+  --card-linen-bg:
+    repeating-linear-gradient(0deg, rgba(201, 181, 150, 0.06) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(90deg, rgba(242, 237, 228, 0.03) 0 1px, transparent 1px 6px),
+    radial-gradient(circle at 50% 35%, #272521 0%, #1a1816 100%);
+  --card-shadow-hover: 0 22px 46px rgba(0, 0, 0, 0.5);
+  --skeleton-shimmer: rgba(201, 181, 150, 0.14);
+  --table-hover-bg: rgba(201, 181, 150, 0.06);
+  --selection-bg: rgba(94, 176, 207, 0.28);
+  --selection-ink: #f2ede4;
+  --grain-opacity: 0.024;
+}
+
+/* Arabic / RTL Typography Pairing & Optical Adjustments */
+html[dir='rtl'],
+html[lang='ar'],
+:lang(ar) {
+  --font-display: var(--font-display-ar);
+  --font-body: var(--font-body-ar);
+}
+
+/* --- Base Document Canvas --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-inline-size: 360px;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: start;
+  overflow-x: clip;
+  transition:
+    background-color var(--duration-base) var(--ease-gallery),
+    color var(--duration-base) var(--ease-gallery);
+}
+
+/* Tactile subtle warm paper/stone grain */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--grain-opacity);
+  background-image: radial-gradient(var(--ink) 0.5px, transparent 0.5px);
+  background-size: 24px 24px;
+}
+
+/* --- Editorial Typography Hierarchy --- */
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--ink);
+  margin: 0;
+}
+
+html[lang='en'] h1,
+html[lang='en'] h2,
+html[lang='en'] .font-display {
+  letter-spacing: -0.018em;
+}
+
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3,
+html[lang='ar'] .font-display {
+  letter-spacing: 0;
+  line-height: 1.32;
+}
+
+/* Museum Eyebrow Labels */
+.gallery-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+html[lang='ar'] .gallery-eyebrow {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.gallery-hairline {
+  display: block;
+  inline-size: 100%;
+  block-size: 1px;
+  background-color: var(--sand-hairline);
+  border: 0;
+  margin: 0;
+  transform-origin: center;
+}
+
+/* --- Container Utility (Logical Properties Only) --- */
+.gallery-container {
+  inline-size: 100%;
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter-inline);
+}
+
+/* --- Focus Ring Accessibility (WCAG 2.2 AA — NFR-08) --- */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-ribbon);
+  outline-offset: 3px;
+  border-radius: var(--radius-xs);
+}
+
+/* --- Selection Style --- */
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-ink);
+}
+
+/* --- RTL Directional Icon Mirroring (SRS 7.2) --- */
+.icon-directional {
+  display: inline-flex;
+  transition: transform var(--duration-fast) var(--ease-gallery);
+}
+
+html[dir='rtl'] .icon-directional {
+  transform: scaleX(-1);
+}
+
+.no-rtl-flip {
+  direction: ltr;
+  transform: none;
+}
+
+/* --- Tabular Western Numerals for EGP Prices, Dates, Order IDs --- */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Reduced Motion Compliance (NFR-08) --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

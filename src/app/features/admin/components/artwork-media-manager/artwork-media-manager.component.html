@@ -1,0 +1,246 @@
+<section class="amm-card" [attr.aria-label]="'admin.artworks.media.sectionAria' | transloco">
+  <header class="amm-header">
+    <div>
+      <p class="gallery-eyebrow">{{ 'admin.artworks.media.eyebrow' | transloco }}</p>
+      <h2 class="amm-title font-display">{{ 'admin.artworks.media.title' | transloco }}</h2>
+      <p class="amm-subtitle">{{ 'admin.artworks.media.subtitle' | transloco }}</p>
+    </div>
+
+    <span class="amm-counter tabular-nums">
+      <bdi dir="ltr">{{ media().length }} / {{ maxImages }}</bdi>
+    </span>
+  </header>
+
+  <!-- Upload Dropzone -->
+  <div
+    class="amm-dropzone"
+    [class.amm-dropzone--active]="isDraggingOver()"
+    [class.amm-dropzone--disabled]="isAtLimit() || store.uploadingMedia()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave()"
+    (drop)="onDropFiles($event)"
+  >
+    <lucide-icon [img]="UploadIcon" [size]="24" class="amm-dropzone__icon" aria-hidden="true" />
+
+    @if (isAtLimit()) {
+      <p class="amm-dropzone__title">{{ 'admin.artworks.media.maxLimitReached' | transloco }}</p>
+    } @else {
+      <p class="amm-dropzone__title">{{ 'admin.artworks.media.dropTitle' | transloco }}</p>
+      <p class="amm-dropzone__hint">{{ 'admin.artworks.media.dropHint' | transloco }}</p>
+      <label class="amm-upload-btn" [class.amm-upload-btn--disabled]="store.uploadingMedia()">
+        <input
+          type="file"
+          class="amm-file-input"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          [disabled]="isAtLimit() || store.uploadingMedia()"
+          (change)="onFilePicked($event)"
+        />
+        <span>{{ 'admin.artworks.media.chooseFiles' | transloco }}</span>
+      </label>
+    }
+
+    @if (store.uploadingMedia()) {
+      <div
+        class="amm-progress"
+        role="progressbar"
+        [attr.aria-valuenow]="store.uploadProgress()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div class="amm-progress__bar" [style.inline-size.%]="store.uploadProgress()"></div>
+        <span class="amm-progress__label tabular-nums">
+          <bdi dir="ltr">{{ store.uploadProgress() }}%</bdi>
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (validationError(); as err) {
+    <p class="amm-error" role="alert">{{ err }}</p>
+  }
+
+  @if (hasPendingItems()) {
+    <div class="amm-poll-banner" role="status" aria-live="polite">
+      <span class="amm-spinner" aria-hidden="true"></span>
+      <span>{{ 'admin.artworks.media.processingNotice' | transloco }}</span>
+    </div>
+  }
+
+  @if (sortedMedia().length === 0) {
+    <div class="amm-empty">
+      <p>{{ 'admin.artworks.media.emptyNote' | transloco }}</p>
+    </div>
+  } @else {
+    <div
+      class="amm-list"
+      cdkDropList
+      [cdkDropListData]="sortedMedia()"
+      [cdkDropListDisabled]="store.reorderingMedia()"
+      (cdkDropListDropped)="onReorderDrop($event)"
+    >
+      @for (item of sortedMedia(); track item.id; let i = $index; let last = $last) {
+        <article class="amm-item" cdkDrag>
+          <div
+            class="amm-item__handle"
+            cdkDragHandle
+            [attr.title]="'admin.artworks.media.dragHandle' | transloco"
+          >
+            <lucide-icon [img]="GripIcon" [size]="16" aria-hidden="true" />
+          </div>
+
+          <div class="amm-item__thumb">
+            @if (item.processingStatus === MediaStatus.Ready && (item.thumbUrl || item.cardUrl)) {
+              <img
+                class="amm-item__img no-rtl-flip"
+                [src]="item.thumbUrl || item.cardUrl"
+                [alt]="item.altEn || item.altAr || ''"
+                loading="lazy"
+              />
+            } @else if (item.processingStatus === MediaStatus.Failed) {
+              <div class="amm-item__state amm-item__state--failed">
+                <lucide-icon [img]="AlertIcon" [size]="20" aria-hidden="true" />
+              </div>
+            } @else {
+              <div class="amm-item__state">
+                <span class="amm-spinner" aria-hidden="true"></span>
+              </div>
+            }
+          </div>
+
+          <div class="amm-item__body">
+            <div class="amm-item__meta">
+              <ui-badge [variant]="statusVariant(item.processingStatus)" size="sm" [dot]="true">
+                {{ statusKey(item.processingStatus) | transloco }}
+              </ui-badge>
+
+              @if (item.isCover) {
+                <ui-badge variant="info" size="sm">
+                  {{ 'admin.artworks.media.coverBadge' | transloco }}
+                </ui-badge>
+              }
+
+              <span class="amm-item__dims tabular-nums">
+                <bdi dir="ltr"
+                  >{{ item.widthPx }} × {{ item.heightPx }} px ·
+                  {{ formatMegabytes(item.bytes) }}</bdi
+                >
+              </span>
+            </div>
+
+            @if (item.processingStatus === MediaStatus.Failed && item.lastProcessingError) {
+              <p class="amm-item__err">{{ item.lastProcessingError }}</p>
+            }
+
+            @if (editingAltId() === item.id) {
+              <div class="amm-alt-form">
+                <input
+                  type="text"
+                  dir="ltr"
+                  class="amm-alt-input"
+                  maxlength="500"
+                  [value]="altEnDraft()"
+                  [placeholder]="'admin.artworks.media.altEnPlaceholder' | transloco"
+                  (input)="altEnDraft.set($any($event.target).value)"
+                />
+                <input
+                  type="text"
+                  dir="rtl"
+                  class="amm-alt-input"
+                  maxlength="500"
+                  [value]="altArDraft()"
+                  [placeholder]="'admin.artworks.media.altArPlaceholder' | transloco"
+                  (input)="altArDraft.set($any($event.target).value)"
+                />
+                <div class="amm-alt-actions">
+                  <ui-button
+                    variant="primary"
+                    size="sm"
+                    [loading]="store.mutatingMediaId() === item.id"
+                    (pressed)="saveAlt(item)"
+                  >
+                    {{ 'common.save' | transloco }}
+                  </ui-button>
+                  <ui-button variant="ghost" size="sm" (pressed)="cancelEditAlt()">
+                    {{ 'common.cancel' | transloco }}
+                  </ui-button>
+                </div>
+              </div>
+            } @else {
+              <p class="amm-item__alt">
+                @if (item.altEn || item.altAr) {
+                  <span>{{ item.altEn || '—' }} / {{ item.altAr || '—' }}</span>
+                } @else {
+                  <span class="amm-muted">{{ 'admin.artworks.media.noAltYet' | transloco }}</span>
+                }
+              </p>
+            }
+          </div>
+
+          <div class="amm-item__actions">
+            <div class="amm-order-btns">
+              <button
+                type="button"
+                class="amm-icon-btn"
+                [disabled]="i === 0 || store.reorderingMedia()"
+                [attr.aria-label]="'admin.artworks.media.moveEarlier' | transloco"
+                (click)="moveMedia(i, -1)"
+              >
+                <lucide-icon [img]="UpIcon" [size]="14" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="amm-icon-btn"
+                [disabled]="last || store.reorderingMedia()"
+                [attr.aria-label]="'admin.artworks.media.moveLater' | transloco"
+                (click)="moveMedia(i, 1)"
+              >
+                <lucide-icon [img]="DownIcon" [size]="14" aria-hidden="true" />
+              </button>
+            </div>
+
+            @if (!item.isCover) {
+              <ui-button
+                variant="secondary"
+                size="sm"
+                [disabled]="store.mutatingMediaId() !== null"
+                (pressed)="setAsCover(item)"
+              >
+                <lucide-icon uiButtonStart [img]="StarIcon" [size]="13" aria-hidden="true" />
+                {{ 'admin.artworks.media.setCover' | transloco }}
+              </ui-button>
+            }
+
+            @if (item.processingStatus === MediaStatus.Failed) {
+              <ui-button
+                variant="secondary"
+                size="sm"
+                [loading]="store.mutatingMediaId() === item.id"
+                (pressed)="retryProcessing(item)"
+              >
+                <lucide-icon uiButtonStart [img]="RetryIcon" [size]="13" aria-hidden="true" />
+                {{ 'admin.artworks.media.retry' | transloco }}
+              </ui-button>
+            }
+
+            @if (editingAltId() !== item.id) {
+              <ui-button variant="ghost" size="sm" (pressed)="startEditAlt(item)">
+                {{ 'admin.artworks.media.editAlt' | transloco }}
+              </ui-button>
+            }
+
+            <button
+              type="button"
+              class="amm-icon-btn amm-icon-btn--danger"
+              [disabled]="store.mutatingMediaId() !== null"
+              [attr.aria-label]="'admin.artworks.media.deleteAria' | transloco"
+              (click)="confirmDelete(item)"
+            >
+              <lucide-icon [img]="TrashIcon" [size]="14" aria-hidden="true" />
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

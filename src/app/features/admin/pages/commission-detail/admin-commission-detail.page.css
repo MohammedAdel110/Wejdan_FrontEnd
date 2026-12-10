@@ -1,0 +1,330 @@
+.acd-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 84rem;
+}
+
+.acd-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.acd-back-link:hover {
+  color: var(--ink);
+}
+
+.acd-back-btn {
+  display: inline-flex;
+  align-items: center;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sand-strong);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+
+.acd-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.acd-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.acd-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.125rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.acd-submeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.acd-linked-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background-color: var(--brand-ribbon-soft);
+  border: 1px solid var(--brand-ribbon-border);
+  border-radius: var(--radius-xs);
+}
+
+.acd-linked-banner__title {
+  margin: var(--space-1) 0 0;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.acd-linked-banner__desc {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.acd-linked-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  background-color: var(--brand-ribbon);
+  color: var(--brand-ribbon-on);
+  border-radius: var(--radius-xs);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.acd-linked-cta:hover {
+  background-color: var(--brand-ribbon-deep);
+}
+
+.acd-declined-banner {
+  padding: var(--space-4);
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-xs);
+}
+
+.acd-declined-banner__title {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--danger);
+}
+
+.acd-declined-banner__reason {
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.acd-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 64rem) {
+  .acd-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: start;
+  }
+}
+
+.acd-col-side,
+.acd-col-main,
+.acd-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.acd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.acd-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.acd-card-title {
+  margin: var(--space-1) 0 0;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.acd-image-frame {
+  display: block;
+  inline-size: 100%;
+  padding: var(--space-2);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-strong);
+  border-radius: var(--radius-xs);
+  cursor: zoom-in;
+}
+
+.acd-image {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 22rem;
+  object-fit: contain;
+}
+
+.acd-image-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background-color: var(--surface);
+  border: 1px dashed var(--sand-strong);
+  border-radius: var(--radius-xs);
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.acd-image-fallback p {
+  margin: 0;
+}
+
+.acd-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.acd-dl__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.acd-dl__row dt {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.acd-dl__row dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.acd-notes {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--sand-hairline);
+}
+
+.acd-notes__label {
+  margin: 0 0 var(--space-1);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.acd-notes__body {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.acd-muted {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.acd-quotes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.acd-quote-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.acd-quote-item--active {
+  border-color: var(--brand-ribbon-border);
+  background-color: var(--brand-ribbon-soft);
+}
+
+.acd-quote-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.acd-quote-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.acd-metric-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.acd-quote-msg {
+  margin: 0;
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--sand-hairline);
+  font-size: 0.875rem;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.acd-quote-valid {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.acd-modal-img-wrap {
+  display: flex;
+  justify-content: center;
+  background-color: var(--surface);
+  padding: var(--space-3);
+  border-radius: var(--radius-xs);
+}
+
+.acd-modal-img {
+  max-inline-size: 100%;
+  max-block-size: 70dvh;
+  object-fit: contain;
+}

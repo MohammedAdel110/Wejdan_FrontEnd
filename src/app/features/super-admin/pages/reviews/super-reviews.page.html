@@ -1,0 +1,265 @@
+<section class="rv-page" [attr.aria-label]="'super.reviews.pageAria' | transloco">
+  <header class="rv-header">
+    <div class="rv-header__copy">
+      <p class="gallery-eyebrow">{{ 'super.reviews.eyebrow' | transloco }}</p>
+      <h1 class="rv-header__title font-display">{{ 'super.reviews.title' | transloco }}</h1>
+      <p class="rv-header__subtitle">{{ 'super.reviews.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="rv-header__actions">
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (pressed)="refresh()">
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.common.refresh' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  <div class="rv-toolbar">
+    <div class="rv-chips" role="group" [attr.aria-label]="'super.reviews.title' | transloco">
+      @for (chip of visibilityChips; track chip.key) {
+        <button
+          type="button"
+          class="rv-chip"
+          [class.is-active]="selectedVisibility() === chip.value"
+          [attr.aria-pressed]="selectedVisibility() === chip.value"
+          (click)="selectVisibility(chip.value)"
+        >
+          {{ chip.key | transloco }}
+        </button>
+      }
+    </div>
+
+    <div class="rv-controls">
+      <ui-select
+        [value]="selectedRating() ? '' + selectedRating() : ''"
+        [ariaLabel]="'super.reviews.columns.rating' | transloco"
+        (valueChange)="onRatingChange($event)"
+      >
+        <option value="">{{ 'super.reviews.filters.allRatings' | transloco }}</option>
+        @for (stars of [5, 4, 3, 2, 1]; track stars) {
+          <option [value]="stars">
+            {{ 'super.reviews.filters.stars' | transloco: { count: stars } }}
+          </option>
+        }
+      </ui-select>
+
+      <ui-input
+        type="search"
+        [value]="localSearch()"
+        [placeholder]="'super.reviews.searchPlaceholder' | transloco"
+        (valueChange)="localSearch.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [title]="'super.reviews.errorTitle' | transloco"
+      [error]="err"
+      (retry)="refresh()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading() && store.items().length === 0"
+      [empty]="!store.loading() && filteredItems().length === 0"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="5"
+      [skeletonCols]="7"
+      [ariaLabel]="'super.reviews.tableAria' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'super.reviews.columns.artwork' | transloco }}</th>
+        <th scope="col">{{ 'super.reviews.columns.reviewer' | transloco }}</th>
+        <th scope="col">{{ 'super.reviews.columns.rating' | transloco }}</th>
+        <th scope="col">{{ 'super.reviews.columns.comment' | transloco }}</th>
+        <th scope="col">{{ 'super.reviews.columns.status' | transloco }}</th>
+        <th scope="col">{{ 'super.reviews.columns.created' | transloco }}</th>
+        <th scope="col">{{ 'super.reviews.columns.actions' | transloco }}</th>
+      </tr>
+
+      @for (review of filteredItems(); track review.id) {
+        <tr uiTableBody>
+          <td>
+            @if (review.artworkSlug) {
+              <a
+                class="rv-artwork-link"
+                [routerLink]="language.link('artworks', review.artworkSlug)"
+              >
+                {{ artworkTitle(review) }}
+              </a>
+            } @else {
+              <span>{{ artworkTitle(review) }}</span>
+            }
+          </td>
+          <td>
+            <div class="rv-person">
+              <span class="rv-person__name">{{ review.customerName }}</span>
+              <span class="rv-person__email">
+                <bdi appBdi>{{ review.customerEmail }}</bdi>
+              </span>
+            </div>
+          </td>
+          <td class="tabular-nums rv-nowrap">
+            <span class="rv-rating-pill">
+              <lucide-icon [img]="StarIcon" [size]="13" aria-hidden="true" />
+              <bdi appBdi>{{ review.rating }}/5</bdi>
+            </span>
+          </td>
+          <td class="rv-comment-cell">
+            @if (review.text) {
+              <p
+                class="rv-comment"
+                [class.is-clamped]="!isExpanded(review.id) && review.text.length > 140"
+              >
+                {{ review.text }}
+              </p>
+              @if (review.text.length > 140) {
+                <button type="button" class="rv-expand-btn" (click)="toggleExpanded(review.id)">
+                  {{
+                    (isExpanded(review.id) ? 'super.reviews.readLess' : 'super.reviews.readMore')
+                      | transloco
+                  }}
+                </button>
+              }
+            } @else {
+              <span class="rv-muted">{{ 'super.reviews.noComment' | transloco }}</span>
+            }
+            @if (review.moderationReason) {
+              <p class="rv-mod-note">
+                {{ 'super.reviews.moderatedNote' | transloco: { reason: review.moderationReason } }}
+              </p>
+            }
+          </td>
+          <td>
+            <ui-badge [variant]="visibilityVariant(review.visibility)" [dot]="true">
+              {{ visibilityKey(review.visibility) | transloco }}
+            </ui-badge>
+          </td>
+          <td class="tabular-nums rv-nowrap">
+            <bdi appBdi>{{ review.createdAtUtc | cairoDate: 'date' }}</bdi>
+          </td>
+          <td>
+            <div class="rv-actions">
+              @if (review.visibility === ReviewVisibility.Visible) {
+                <ui-button
+                  variant="secondary"
+                  size="sm"
+                  [loading]="store.busyId() === review.id"
+                  (pressed)="openModerationModal(review, 'hide')"
+                >
+                  <lucide-icon uiButtonStart [img]="HideIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.reviews.actions.hide' | transloco }}
+                </ui-button>
+              } @else if (review.visibility === ReviewVisibility.Hidden) {
+                <ui-button
+                  variant="primary"
+                  size="sm"
+                  [loading]="store.busyId() === review.id"
+                  (pressed)="confirmRestore(review)"
+                >
+                  <lucide-icon uiButtonStart [img]="RestoreIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.reviews.actions.restore' | transloco }}
+                </ui-button>
+              }
+
+              @if (review.visibility !== ReviewVisibility.Deleted) {
+                <ui-button
+                  variant="danger"
+                  size="sm"
+                  [loading]="store.busyId() === review.id"
+                  (pressed)="openModerationModal(review, 'delete')"
+                >
+                  <lucide-icon uiButtonStart [img]="DeleteIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.reviews.actions.delete' | transloco }}
+                </ui-button>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [title]="'super.reviews.emptyTitle' | transloco"
+          [description]="'super.reviews.emptyDesc' | transloco"
+        />
+      </div>
+
+      <div uiTableFooter>
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 25, 50]"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      </div>
+    </ui-table>
+  }
+</section>
+
+<!-- Hide / Delete Review Modal -->
+<ui-modal
+  [open]="!!moderatingModal()"
+  [eyebrow]="
+    (moderatingModal()?.mode === 'hide'
+      ? 'super.reviews.hideModal.eyebrow'
+      : 'super.reviews.deleteModal.eyebrow'
+    ) | transloco
+  "
+  [title]="
+    (moderatingModal()?.mode === 'hide'
+      ? 'super.reviews.hideModal.title'
+      : 'super.reviews.deleteModal.title'
+    ) | transloco
+  "
+  size="md"
+  (openChange)="!$event && closeModerationModal()"
+>
+  @if (moderatingModal(); as target) {
+    <div class="rv-modal-stack">
+      <p class="rv-policy-note">
+        {{
+          (target.mode === 'hide'
+            ? 'super.reviews.hideModal.policyNote'
+            : 'super.reviews.deleteModal.policyNote'
+          ) | transloco
+        }}
+      </p>
+
+      <ui-field
+        [label]="'super.common.reasonLabel' | transloco"
+        [required]="true"
+        [error]="moderationError()"
+      >
+        <ui-textarea
+          [rows]="3"
+          [value]="moderationReason()"
+          [placeholder]="'super.common.reasonPlaceholder' | transloco"
+          (valueChange)="moderationReason.set($event); moderationError.set(null)"
+        />
+      </ui-field>
+    </div>
+  }
+
+  <div uiModalFooter>
+    @if (moderatingModal(); as target) {
+      <ui-button variant="secondary" (pressed)="closeModerationModal()">
+        {{ 'super.common.cancel' | transloco }}
+      </ui-button>
+      <ui-button
+        variant="danger"
+        [loading]="store.busyId() === target.review.id"
+        (pressed)="submitModeration()"
+      >
+        {{
+          (target.mode === 'hide'
+            ? 'super.reviews.hideModal.confirmCta'
+            : 'super.reviews.deleteModal.confirmCta'
+          ) | transloco
+        }}
+      </ui-button>
+    }
+  </div>
+</ui-modal>

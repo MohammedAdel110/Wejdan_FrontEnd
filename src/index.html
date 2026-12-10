@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Wejdan — Contemporary Art Gallery &amp; Commission Studio | Egypt</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FAF8F4" />
+    <script>
+      (function () {
+        try {
+          var key = 'wejdan.theme';
+          var mode = window.localStorage.getItem(key);
+          if (mode !== 'dark' && mode !== 'light') {
+            var match = document.cookie.match(/(?:^|;\s*)wejdan\.theme=(dark|light)(?:;|$)/i);
+            mode = match ? match[1].toLowerCase() : null;
+          }
+          if (mode !== 'dark' && mode !== 'light') {
+            mode =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', mode);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', mode === 'dark' ? '#11100F' : '#FAF8F4');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <meta
+      name="description"
+      content="Wejdan — Contemporary handmade art gallery, curated originals, limited editions, and bespoke commissions in Egypt."
+    />
+
+    <!-- Brand Favicons (generated from Wejdan Blue Ribbon Calligraphy Logo) -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/brand/favicon-64.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
+
+    <!-- Bilingual Editorial Fonts (SRS 7.1): Cormorant Garamond, Inter, Amiri, IBM Plex Sans Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

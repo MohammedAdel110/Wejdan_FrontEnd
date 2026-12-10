@@ -1,0 +1,143 @@
+<article class="privacy-page">
+  <header class="privacy-hero">
+    <div class="gallery-container privacy-hero__inner">
+      <a class="privacy-back" [routerLink]="language.link()">
+        <lucide-icon class="icon-directional" [img]="BackIcon" [size]="15" aria-hidden="true" />
+        <span>{{ 'privacy.backToGallery' | transloco }}</span>
+      </a>
+
+      <p class="gallery-eyebrow">{{ 'privacy.eyebrow' | transloco }}</p>
+      <h1 class="privacy-hero__title font-display">{{ 'privacy.title' | transloco }}</h1>
+      <p class="privacy-hero__lead">{{ 'privacy.lead' | transloco }}</p>
+      <p class="privacy-hero__meta">{{ 'privacy.effectiveNote' | transloco }}</p>
+    </div>
+  </header>
+
+  <div class="gallery-container privacy-body">
+    <div class="privacy-stack">
+      <!-- 01. Statutory Basis -->
+      <section class="privacy-section" aria-labelledby="privacy-sec-1">
+        <div class="privacy-section__head">
+          <span class="privacy-section__num tabular-nums">01</span>
+          <lucide-icon [img]="ScaleIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          <h2 id="privacy-sec-1" class="privacy-section__title font-display">
+            {{ 'privacy.sections.framework.title' | transloco }}
+          </h2>
+        </div>
+        <p class="privacy-section__text">{{ 'privacy.sections.framework.p1' | transloco }}</p>
+        <p class="privacy-section__text">{{ 'privacy.sections.framework.p2' | transloco }}</p>
+      </section>
+
+      <hr class="gallery-hairline" />
+
+      <!-- 02. Data Collected -->
+      <section class="privacy-section" aria-labelledby="privacy-sec-2">
+        <div class="privacy-section__head">
+          <span class="privacy-section__num tabular-nums">02</span>
+          <lucide-icon [img]="DatabaseIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          <h2 id="privacy-sec-2" class="privacy-section__title font-display">
+            {{ 'privacy.sections.collected.title' | transloco }}
+          </h2>
+        </div>
+        <p class="privacy-section__text">{{ 'privacy.sections.collected.intro' | transloco }}</p>
+        <ul class="privacy-list">
+          <li>{{ 'privacy.sections.collected.item1' | transloco }}</li>
+          <li>{{ 'privacy.sections.collected.item2' | transloco }}</li>
+          <li>{{ 'privacy.sections.collected.item3' | transloco }}</li>
+          <li>{{ 'privacy.sections.collected.item4' | transloco }}</li>
+        </ul>
+      </section>
+
+      <hr class="gallery-hairline" />
+
+      <!-- 03. Payment Security -->
+      <section class="privacy-section" aria-labelledby="privacy-sec-3">
+        <div class="privacy-section__head">
+          <span class="privacy-section__num tabular-nums">03</span>
+          <lucide-icon [img]="CardIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          <h2 id="privacy-sec-3" class="privacy-section__title font-display">
+            {{ 'privacy.sections.payments.title' | transloco }}
+          </h2>
+        </div>
+        <p class="privacy-section__text">{{ 'privacy.sections.payments.p1' | transloco }}</p>
+        <p class="privacy-section__text">{{ 'privacy.sections.payments.p2' | transloco }}</p>
+      </section>
+
+      <hr class="gallery-hairline" />
+
+      <!-- 04. Retention & Purging -->
+      <section class="privacy-section" aria-labelledby="privacy-sec-4">
+        <div class="privacy-section__head">
+          <span class="privacy-section__num tabular-nums">04</span>
+          <lucide-icon [img]="LockIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          <h2 id="privacy-sec-4" class="privacy-section__title font-display">
+            {{ 'privacy.sections.retention.title' | transloco }}
+          </h2>
+        </div>
+        <ul class="privacy-list">
+          <li>{{ 'privacy.sections.retention.item1' | transloco }}</li>
+          <li>{{ 'privacy.sections.retention.item2' | transloco }}</li>
+          <li>{{ 'privacy.sections.retention.item3' | transloco }}</li>
+        </ul>
+      </section>
+
+      <hr class="gallery-hairline" />
+
+      <!-- 05. Collector Rights -->
+      <section class="privacy-section" aria-labelledby="privacy-sec-5">
+        <div class="privacy-section__head">
+          <span class="privacy-section__num tabular-nums">05</span>
+          <lucide-icon [img]="RightsIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          <h2 id="privacy-sec-5" class="privacy-section__title font-display">
+            {{ 'privacy.sections.rights.title' | transloco }}
+          </h2>
+        </div>
+        <p class="privacy-section__text">{{ 'privacy.sections.rights.intro' | transloco }}</p>
+        <ul class="privacy-list">
+          <li>{{ 'privacy.sections.rights.access' | transloco }}</li>
+          <li>{{ 'privacy.sections.rights.export' | transloco }}</li>
+          <li>{{ 'privacy.sections.rights.correction' | transloco }}</li>
+          <li>{{ 'privacy.sections.rights.erasure' | transloco }}</li>
+        </ul>
+      </section>
+
+      <hr class="gallery-hairline" />
+
+      <!-- 06. Contact & Requests -->
+      <section class="privacy-contact-card" aria-labelledby="privacy-sec-6">
+        <div class="privacy-section__head">
+          <span class="privacy-section__num tabular-nums">06</span>
+          <lucide-icon [img]="MailIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+          <h2 id="privacy-sec-6" class="privacy-section__title font-display">
+            {{ 'privacy.sections.contact.title' | transloco }}
+          </h2>
+        </div>
+        <p class="privacy-section__text">{{ 'privacy.sections.contact.body' | transloco }}</p>
+        <div class="privacy-contact-card__details">
+          <p class="privacy-contact-card__row">
+            <span class="privacy-contact-card__label">
+              {{ 'privacy.sections.contact.emailLabel' | transloco }}:
+            </span>
+            <a
+              class="privacy-contact-card__link"
+              [href]="'mailto:' + (storeIntro()?.contactEmail || 'privacy@wejdan.art')"
+            >
+              <bdi appBdi>{{ storeIntro()?.contactEmail || 'privacy@wejdan.art' }}</bdi>
+            </a>
+          </p>
+          <p class="privacy-contact-card__row">
+            <span class="privacy-contact-card__label">
+              {{ 'privacy.sections.contact.selfServiceLabel' | transloco }}:
+            </span>
+            <a
+              class="privacy-contact-card__link"
+              [routerLink]="language.link('account', 'profile')"
+            >
+              {{ 'nav.profile' | transloco }}
+            </a>
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+</article>

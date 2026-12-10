@@ -1,0 +1,144 @@
+.amed-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 74rem;
+}
+
+.amed-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.amed-title {
+  margin: var(--space-1) 0 0;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.amed-subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.amed-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.amed-shell {
+  padding: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.amed-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.amed-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  background-color: var(--bg);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.amed-row__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.amed-handle {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-muted);
+  cursor: grab;
+  padding: var(--space-1);
+}
+
+.amed-order-btns {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.amed-row__names {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.amed-name-en {
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.amed-name-ar {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.amed-row__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.amed-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.amed-icon-btn:hover:not(:disabled) {
+  background-color: var(--surface);
+  border-color: var(--ink);
+}
+
+.amed-icon-btn--danger {
+  color: var(--danger);
+}
+
+.amed-icon-btn--danger:hover:not(:disabled) {
+  background-color: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.amed-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--card-shadow-hover);
+  background-color: var(--surface-elevated);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}

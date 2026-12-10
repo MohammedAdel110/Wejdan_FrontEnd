@@ -1,0 +1,321 @@
+<section class="cu-page" [attr.aria-label]="'super.customers.pageAria' | transloco">
+  <header class="cu-header">
+    <div class="cu-header__copy">
+      <p class="gallery-eyebrow">{{ 'super.customers.eyebrow' | transloco }}</p>
+      <h1 class="cu-header__title font-display">{{ 'super.customers.title' | transloco }}</h1>
+      <p class="cu-header__subtitle">{{ 'super.customers.subtitle' | transloco }}</p>
+    </div>
+
+    <div class="cu-header__actions">
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (pressed)="refresh()">
+        <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="15" aria-hidden="true" />
+        {{ 'super.common.refresh' | transloco }}
+      </ui-button>
+    </div>
+  </header>
+
+  <div class="cu-toolbar">
+    <form class="cu-search" (submit)="$event.preventDefault(); applySearch()">
+      <ui-input
+        type="search"
+        [value]="searchQuery()"
+        [ariaLabel]="'super.customers.searchLabel' | transloco"
+        [placeholder]="'super.customers.searchPlaceholder' | transloco"
+        (valueChange)="onSearchInput($event)"
+      />
+      <ui-button type="submit" variant="secondary" size="sm">
+        <lucide-icon uiButtonStart [img]="SearchIcon" [size]="14" aria-hidden="true" />
+        {{ 'common.search' | transloco }}
+      </ui-button>
+    </form>
+
+    <div class="cu-chips" role="group" [attr.aria-label]="'super.customers.title' | transloco">
+      @for (chip of filterChips; track chip.id) {
+        <button
+          type="button"
+          class="cu-chip"
+          [class.is-active]="activeFilter() === chip.id"
+          [attr.aria-pressed]="activeFilter() === chip.id"
+          (click)="selectFilter(chip.id)"
+        >
+          {{ chip.key | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (store.error(); as err) {
+    <ui-error-state
+      [title]="'super.customers.errorTitle' | transloco"
+      [error]="err"
+      (retry)="refresh()"
+    />
+  } @else {
+    <ui-table
+      [loading]="store.loading() && store.items().length === 0"
+      [empty]="!store.loading() && store.items().length === 0"
+      [hasCustomEmpty]="true"
+      [skeletonRows]="6"
+      [skeletonCols]="6"
+      [ariaLabel]="'super.customers.tableAria' | transloco"
+    >
+      <tr uiTableHead>
+        <th scope="col">{{ 'super.customers.columns.customer' | transloco }}</th>
+        <th scope="col">{{ 'super.customers.columns.phone' | transloco }}</th>
+        <th scope="col">{{ 'super.customers.columns.orders' | transloco }}</th>
+        <th scope="col">{{ 'super.customers.columns.risk' | transloco }}</th>
+        <th scope="col">{{ 'super.customers.columns.registered' | transloco }}</th>
+        <th scope="col">{{ 'super.customers.columns.actions' | transloco }}</th>
+      </tr>
+
+      @for (customer of store.items(); track customer.id) {
+        <tr uiTableBody>
+          <td>
+            <div class="cu-person">
+              <span class="cu-person__name">{{ customer.fullName }}</span>
+              <span class="cu-person__email">
+                <bdi appBdi>{{ customer.email }}</bdi>
+              </span>
+            </div>
+          </td>
+          <td class="tabular-nums cu-nowrap">
+            @if (customer.phone) {
+              <bdi appBdi>{{ customer.phone }}</bdi>
+            } @else {
+              <span class="cu-muted">{{ 'super.common.noData' | transloco }}</span>
+            }
+          </td>
+          <td class="tabular-nums cu-nowrap">
+            <div class="cu-orders-cell">
+              <strong
+                ><bdi appBdi>{{ customer.totalOrdersCount }}</bdi></strong
+              >
+              @if (customer.openOrdersCount > 0) {
+                <ui-badge variant="info">
+                  {{
+                    'super.customers.badges.openOrders'
+                      | transloco: { count: customer.openOrdersCount }
+                  }}
+                </ui-badge>
+              }
+            </div>
+          </td>
+          <td>
+            <div class="cu-badges">
+              <ui-badge [variant]="statusVariant(customer.status)" [dot]="true">
+                {{ statusKey(customer.status) | transloco }}
+              </ui-badge>
+              @if (customer.isFlagged) {
+                <ui-badge variant="warning">
+                  {{
+                    'super.customers.badges.flagged' | transloco: { count: customer.openFlagsCount }
+                  }}
+                </ui-badge>
+              }
+              @if (customer.codBlocked) {
+                <ui-badge variant="danger">
+                  {{ 'super.customers.badges.codBlocked' | transloco }}
+                </ui-badge>
+              }
+            </div>
+          </td>
+          <td class="tabular-nums cu-nowrap">
+            <bdi appBdi>{{ customer.createdAtUtc | cairoDate: 'date' }}</bdi>
+          </td>
+          <td>
+            <div class="cu-actions">
+              <ui-button variant="ghost" size="sm" (pressed)="openDetail(customer)">
+                <lucide-icon uiButtonStart [img]="EyeIcon" [size]="14" aria-hidden="true" />
+                {{ 'super.customers.actions.inspect' | transloco }}
+              </ui-button>
+
+              @if (customer.status !== UserStatus.Banned) {
+                @if (customer.codBlocked) {
+                  <ui-button
+                    variant="secondary"
+                    size="sm"
+                    (pressed)="openCodModal(customer, false)"
+                  >
+                    <lucide-icon
+                      uiButtonStart
+                      [img]="ShieldCheckIcon"
+                      [size]="14"
+                      aria-hidden="true"
+                    />
+                    {{ 'super.customers.actions.unblockCod' | transloco }}
+                  </ui-button>
+                } @else {
+                  <ui-button variant="secondary" size="sm" (pressed)="openCodModal(customer, true)">
+                    <lucide-icon
+                      uiButtonStart
+                      [img]="ShieldOffIcon"
+                      [size]="14"
+                      aria-hidden="true"
+                    />
+                    {{ 'super.customers.actions.blockCod' | transloco }}
+                  </ui-button>
+                }
+
+                <ui-button variant="danger" size="sm" (pressed)="openBanModal(customer)">
+                  <lucide-icon uiButtonStart [img]="BanIcon" [size]="14" aria-hidden="true" />
+                  {{ 'super.customers.actions.ban' | transloco }}
+                </ui-button>
+              } @else {
+                <ui-button variant="primary" size="sm" (pressed)="openUnbanModal(customer)">
+                  <lucide-icon
+                    uiButtonStart
+                    [img]="ShieldCheckIcon"
+                    [size]="14"
+                    aria-hidden="true"
+                  />
+                  {{ 'super.customers.actions.unban' | transloco }}
+                </ui-button>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+
+      <div uiTableEmpty>
+        <ui-empty-state
+          [title]="'super.customers.emptyTitle' | transloco"
+          [description]="'super.customers.emptyDesc' | transloco"
+        />
+      </div>
+
+      <div uiTableFooter>
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [pageSizeOptions]="[10, 25, 50]"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      </div>
+    </ui-table>
+  }
+</section>
+
+<!-- Ban Customer Modal -->
+<app-super-ban-customer-modal
+  [customer]="banningCustomer()"
+  [submitting]="store.mutating()"
+  [serverError]="banServerError()"
+  [requiredReasonMessage]="'super.common.reasonRequired' | transloco"
+  (confirmed)="submitBan($event)"
+  (dismissed)="closeBanModal()"
+/>
+
+<!-- Customer Detail & Flags Modal -->
+<app-super-customer-detail-modal
+  [open]="detailOpen()"
+  [loading]="store.detailLoading()"
+  [mutating]="store.mutating()"
+  [detail]="store.detail()"
+  (flagAdded)="onFlagAdded($event)"
+  (flagResolved)="onFlagResolved($event)"
+  (dismissed)="closeDetail()"
+/>
+
+<!-- COD Block / Unblock Modal -->
+<ui-modal
+  [open]="!!codModalTarget()"
+  [eyebrow]="
+    (codModalTarget()?.nextCodBlocked
+      ? 'super.customers.codModal.blockEyebrow'
+      : 'super.customers.codModal.unblockEyebrow'
+    ) | transloco
+  "
+  [title]="
+    (codModalTarget()?.nextCodBlocked
+      ? 'super.customers.codModal.blockTitle'
+      : 'super.customers.codModal.unblockTitle'
+    ) | transloco: { name: codModalTarget()?.customer?.fullName ?? '' }
+  "
+  size="sm"
+  (openChange)="!$event && closeCodModal()"
+>
+  @if (codModalTarget(); as target) {
+    <div class="cu-modal-stack">
+      <p class="cu-modal-desc">
+        {{
+          (target.nextCodBlocked
+            ? 'super.customers.codModal.blockDesc'
+            : 'super.customers.codModal.unblockDesc'
+          ) | transloco
+        }}
+      </p>
+
+      <ui-field
+        [label]="'super.common.reasonLabel' | transloco"
+        [required]="true"
+        [error]="codError()"
+      >
+        <ui-textarea
+          [rows]="3"
+          [value]="codReason()"
+          [placeholder]="'super.common.reasonPlaceholder' | transloco"
+          (valueChange)="codReason.set($event); codError.set(null)"
+        />
+      </ui-field>
+    </div>
+  }
+
+  <div uiModalFooter>
+    @if (codModalTarget(); as target) {
+      <ui-button variant="secondary" (pressed)="closeCodModal()">
+        {{ 'super.common.cancel' | transloco }}
+      </ui-button>
+      <ui-button
+        [variant]="target.nextCodBlocked ? 'danger' : 'primary'"
+        [loading]="store.mutating()"
+        (pressed)="submitCodBlock()"
+      >
+        {{
+          (target.nextCodBlocked
+            ? 'super.customers.codModal.confirmBlock'
+            : 'super.customers.codModal.confirmUnblock'
+          ) | transloco
+        }}
+      </ui-button>
+    }
+  </div>
+</ui-modal>
+
+<!-- Unban Customer Modal -->
+<ui-modal
+  [open]="!!unbanTarget()"
+  [eyebrow]="'super.customers.unbanModal.eyebrow' | transloco"
+  [title]="'super.customers.unbanModal.title' | transloco: { name: unbanTarget()?.fullName ?? '' }"
+  size="sm"
+  (openChange)="!$event && closeUnbanModal()"
+>
+  @if (unbanTarget()) {
+    <div class="cu-modal-stack">
+      <p class="cu-modal-desc">{{ 'super.customers.unbanModal.desc' | transloco }}</p>
+
+      <ui-field
+        [label]="'super.common.reasonLabel' | transloco"
+        [required]="true"
+        [error]="unbanError()"
+      >
+        <ui-textarea
+          [rows]="3"
+          [value]="unbanReason()"
+          [placeholder]="'super.common.reasonPlaceholder' | transloco"
+          (valueChange)="unbanReason.set($event); unbanError.set(null)"
+        />
+      </ui-field>
+    </div>
+  }
+
+  <div uiModalFooter>
+    <ui-button variant="secondary" (pressed)="closeUnbanModal()">
+      {{ 'super.common.cancel' | transloco }}
+    </ui-button>
+    <ui-button variant="primary" [loading]="store.mutating()" (pressed)="submitUnban()">
+      {{ 'super.customers.unbanModal.confirmCta' | transloco }}
+    </ui-button>
+  </div>
+</ui-modal>

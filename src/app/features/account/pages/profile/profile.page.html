@@ -1,0 +1,426 @@
+<div class="profile-page">
+  <header class="profile-header">
+    <p class="gallery-eyebrow">{{ 'account.profile.eyebrow' | transloco }}</p>
+    <h1 class="profile-header__title font-display">{{ 'account.profile.title' | transloco }}</h1>
+    <p class="profile-header__subtitle">{{ 'account.profile.subtitle' | transloco }}</p>
+  </header>
+
+  <!-- Section 1: Personal Details -->
+  <section class="profile-card" [attr.aria-labelledby]="'profile-personal-heading'">
+    <div class="profile-card__head">
+      <div class="profile-card__heading">
+        <lucide-icon [img]="UserIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+        <h2 id="profile-personal-heading" class="profile-card__title font-display">
+          {{ 'account.profile.personalTitle' | transloco }}
+        </h2>
+      </div>
+      <ui-badge variant="success" size="sm" [dot]="true">
+        {{ 'account.profile.googleVerified' | transloco }}
+      </ui-badge>
+    </div>
+
+    <hr class="gallery-hairline" />
+
+    <div class="profile-card__body">
+      @if (store.user(); as user) {
+        <div class="profile-identity-row">
+          <div class="profile-identity-row__meta">
+            <span class="profile-identity-row__label">
+              {{ 'account.profile.emailLabel' | transloco }}
+            </span>
+            <span class="profile-identity-row__value">
+              <bdi appBdi>{{ user.email }}</bdi>
+            </span>
+          </div>
+          <span class="profile-identity-row__note">
+            {{ 'account.profile.emailReadOnlyNote' | transloco }}
+          </span>
+        </div>
+      }
+
+      @if (profileError(); as error) {
+        <div class="profile-alert" role="alert" aria-live="polite">
+          <lucide-icon [img]="AlertIcon" [size]="17" [strokeWidth]="1.6" aria-hidden="true" />
+          <p class="profile-alert__text">{{ error }}</p>
+        </div>
+      }
+
+      <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+        <div class="profile-form__grid">
+          <ui-field
+            class="profile-form__full"
+            [label]="'account.profile.fullNameLabel' | transloco"
+            [required]="true"
+            [error]="getFullNameError()"
+          >
+            <ui-input
+              type="text"
+              name="profileFullName"
+              autocomplete="name"
+              [maxlength]="150"
+              [placeholder]="'account.profile.fullNamePlaceholder' | transloco"
+              formControlName="fullName"
+            />
+          </ui-field>
+
+          <ui-field
+            [label]="'account.profile.phoneLabel' | transloco"
+            [required]="true"
+            [hint]="'account.profile.phoneHint' | transloco"
+            [error]="getPhoneError()"
+          >
+            <ui-phone-input name="profilePhone" placeholder="01012345678" formControlName="phone" />
+          </ui-field>
+
+          <ui-field
+            [label]="'account.profile.languageLabel' | transloco"
+            [required]="true"
+            [hint]="'account.profile.languageHint' | transloco"
+          >
+            <ui-select
+              name="profilePreferredLanguage"
+              [options]="languageOptions()"
+              formControlName="preferredLanguage"
+            />
+          </ui-field>
+        </div>
+
+        <div class="profile-form__actions">
+          <ui-button
+            type="submit"
+            variant="primary"
+            size="md"
+            [loading]="store.savingProfile()"
+            [disabled]="profileForm.pristine"
+          >
+            {{ 'account.profile.saveButton' | transloco }}
+          </ui-button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Section 2: Saved Addresses Manager (FR-AUTH-06) -->
+  <section class="profile-card" [attr.aria-labelledby]="'profile-addresses-heading'">
+    <div class="profile-card__head">
+      <div class="profile-card__heading">
+        <lucide-icon [img]="MapPinIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+        <div>
+          <h2 id="profile-addresses-heading" class="profile-card__title font-display">
+            {{ 'account.addresses.title' | transloco }}
+          </h2>
+          <p class="profile-card__desc">{{ 'account.addresses.subtitle' | transloco }}</p>
+        </div>
+      </div>
+
+      <ui-button variant="secondary" size="sm" (pressed)="openCreateAddressModal()">
+        <lucide-icon uiButtonStart [img]="PlusIcon" [size]="15" aria-hidden="true" />
+        {{ 'account.addresses.addButton' | transloco }}
+      </ui-button>
+    </div>
+
+    <hr class="gallery-hairline" />
+
+    <div class="profile-card__body">
+      @if (store.loadingAddresses()) {
+        <div class="address-grid" aria-hidden="true">
+          <ui-skeleton height="9.5rem" />
+          <ui-skeleton height="9.5rem" />
+        </div>
+      } @else if (store.addressesError(); as err) {
+        <ui-error-state [error]="err" (retry)="store.loadAddresses()" />
+      } @else if (store.sortedAddresses().length === 0) {
+        <ui-empty-state
+          [eyebrow]="'account.addresses.emptyEyebrow' | transloco"
+          [title]="'account.addresses.emptyTitle' | transloco"
+          [description]="'account.addresses.emptyDescription' | transloco"
+        >
+          <ui-button
+            uiEmptyActions
+            variant="primary"
+            size="md"
+            (pressed)="openCreateAddressModal()"
+          >
+            <lucide-icon uiButtonStart [img]="PlusIcon" [size]="15" aria-hidden="true" />
+            {{ 'account.addresses.addFirstButton' | transloco }}
+          </ui-button>
+        </ui-empty-state>
+      } @else {
+        <div class="address-grid">
+          @for (address of store.sortedAddresses(); track address.id) {
+            <article class="address-card" [class.address-card--default]="address.isDefault">
+              <div class="address-card__top">
+                <div>
+                  <p class="address-card__gov">{{ getGovernorateLabel(address) }}</p>
+                  <h3 class="address-card__city">{{ address.city }}</h3>
+                </div>
+                @if (address.isDefault) {
+                  <ui-badge variant="info" size="sm">
+                    {{ 'account.addresses.defaultBadge' | transloco }}
+                  </ui-badge>
+                }
+              </div>
+
+              <div class="address-card__lines">
+                <p class="address-card__line">
+                  {{ address.street }} · {{ 'account.addresses.buildingPrefix' | transloco }}
+                  {{ address.building }}
+                </p>
+                @if (address.floor || address.apartment) {
+                  <p class="address-card__line address-card__line--muted">
+                    @if (address.floor) {
+                      <span>
+                        {{ 'account.addresses.floorPrefix' | transloco }} {{ address.floor }}
+                      </span>
+                    }
+                    @if (address.floor && address.apartment) {
+                      <span> · </span>
+                    }
+                    @if (address.apartment) {
+                      <span>
+                        {{ 'account.addresses.apartmentPrefix' | transloco }}
+                        {{ address.apartment }}
+                      </span>
+                    }
+                  </p>
+                }
+                @if (address.landmark) {
+                  <p class="address-card__line address-card__line--muted">
+                    {{ 'account.addresses.landmarkPrefix' | transloco }}: {{ address.landmark }}
+                  </p>
+                }
+              </div>
+
+              <div class="address-card__actions">
+                @if (!address.isDefault) {
+                  <ui-button
+                    variant="ghost"
+                    size="sm"
+                    [loading]="store.settingDefaultId() === address.id"
+                    (pressed)="store.setDefaultAddress(address)"
+                  >
+                    <lucide-icon uiButtonStart [img]="StarIcon" [size]="14" aria-hidden="true" />
+                    {{ 'account.addresses.setDefaultButton' | transloco }}
+                  </ui-button>
+                }
+
+                <ui-button variant="secondary" size="sm" (pressed)="openEditAddressModal(address)">
+                  <lucide-icon uiButtonStart [img]="EditIcon" [size]="14" aria-hidden="true" />
+                  {{ 'account.addresses.editButton' | transloco }}
+                </ui-button>
+
+                <ui-button
+                  variant="ghost"
+                  size="sm"
+                  [loading]="store.deletingAddressId() === address.id"
+                  (pressed)="store.deleteAddress(address)"
+                >
+                  <lucide-icon uiButtonStart [img]="DeleteIcon" [size]="14" aria-hidden="true" />
+                  {{ 'account.addresses.deleteButton' | transloco }}
+                </ui-button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Section 3: Sessions & Security (FR-AUTH-05) -->
+  <section class="profile-card" [attr.aria-labelledby]="'profile-security-heading'">
+    <div class="profile-card__head">
+      <div class="profile-card__heading">
+        <lucide-icon [img]="ShieldIcon" [size]="18" [strokeWidth]="1.5" aria-hidden="true" />
+        <div>
+          <h2 id="profile-security-heading" class="profile-card__title font-display">
+            {{ 'account.security.title' | transloco }}
+          </h2>
+          <p class="profile-card__desc">{{ 'account.security.subtitle' | transloco }}</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="gallery-hairline" />
+
+    <div class="profile-card__body">
+      <div class="security-rows">
+        <div class="security-row">
+          <div class="security-row__text">
+            <h3 class="security-row__title">{{ 'account.security.currentTitle' | transloco }}</h3>
+            <p class="security-row__desc">{{ 'account.security.currentDesc' | transloco }}</p>
+          </div>
+          <ui-button
+            variant="secondary"
+            size="md"
+            [loading]="store.signingOut()"
+            (pressed)="store.signOutCurrentDevice()"
+          >
+            <lucide-icon uiButtonStart [img]="LogoutIcon" [size]="15" aria-hidden="true" />
+            {{ 'account.security.signOutButton' | transloco }}
+          </ui-button>
+        </div>
+
+        <hr class="gallery-hairline" />
+
+        <div class="security-row">
+          <div class="security-row__text">
+            <h3 class="security-row__title">
+              {{ 'account.security.allDevicesTitle' | transloco }}
+            </h3>
+            <p class="security-row__desc">{{ 'account.security.allDevicesDesc' | transloco }}</p>
+          </div>
+          <ui-button
+            variant="danger"
+            size="md"
+            [loading]="store.signingOut()"
+            (pressed)="store.signOutAllDevices()"
+          >
+            <lucide-icon uiButtonStart [img]="LogoutIcon" [size]="15" aria-hidden="true" />
+            {{ 'account.security.signOutAllButton' | transloco }}
+          </ui-button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Add / Edit Address Modal -->
+<ui-modal
+  [(open)]="addressModalOpen"
+  size="md"
+  [eyebrow]="'account.addresses.modalEyebrow' | transloco"
+  [title]="
+    editingAddress()
+      ? ('account.addresses.editModalTitle' | transloco)
+      : ('account.addresses.addModalTitle' | transloco)
+  "
+  (closed)="closeAddressModal()"
+>
+  @if (addressModalError(); as error) {
+    <div class="profile-alert profile-alert--modal" role="alert" aria-live="polite">
+      <lucide-icon [img]="AlertIcon" [size]="17" [strokeWidth]="1.6" aria-hidden="true" />
+      <p class="profile-alert__text">{{ error }}</p>
+    </div>
+  }
+
+  <form
+    id="address-modal-form"
+    class="modal-form"
+    [formGroup]="addressForm"
+    (ngSubmit)="saveAddress()"
+  >
+    <div class="modal-form__grid">
+      <ui-field
+        [label]="'account.addresses.governorateLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('governorateId')"
+      >
+        <ui-select
+          name="modalGovernorate"
+          [placeholder]="'account.addresses.governoratePlaceholder' | transloco"
+          [options]="governorateOptions()"
+          formControlName="governorateId"
+        />
+      </ui-field>
+
+      <ui-field
+        [label]="'account.addresses.cityLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('city')"
+      >
+        <ui-input
+          type="text"
+          name="modalCity"
+          [maxlength]="100"
+          [placeholder]="'account.addresses.cityPlaceholder' | transloco"
+          formControlName="city"
+        />
+      </ui-field>
+
+      <ui-field
+        class="modal-form__full"
+        [label]="'account.addresses.streetLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('street')"
+      >
+        <ui-input
+          type="text"
+          name="modalStreet"
+          [maxlength]="250"
+          [placeholder]="'account.addresses.streetPlaceholder' | transloco"
+          formControlName="street"
+        />
+      </ui-field>
+
+      <ui-field
+        [label]="'account.addresses.buildingLabel' | transloco"
+        [required]="true"
+        [error]="getAddressFieldError('building')"
+      >
+        <ui-input
+          type="text"
+          name="modalBuilding"
+          [maxlength]="100"
+          [placeholder]="'account.addresses.buildingPlaceholder' | transloco"
+          formControlName="building"
+        />
+      </ui-field>
+
+      <div class="modal-form__subgrid">
+        <ui-field [label]="'account.addresses.floorLabel' | transloco">
+          <ui-input
+            type="text"
+            name="modalFloor"
+            [maxlength]="50"
+            [placeholder]="'account.addresses.floorPlaceholder' | transloco"
+            formControlName="floor"
+          />
+        </ui-field>
+
+        <ui-field [label]="'account.addresses.apartmentLabel' | transloco">
+          <ui-input
+            type="text"
+            name="modalApartment"
+            [maxlength]="50"
+            [placeholder]="'account.addresses.apartmentPlaceholder' | transloco"
+            formControlName="apartment"
+          />
+        </ui-field>
+      </div>
+
+      <ui-field class="modal-form__full" [label]="'account.addresses.landmarkLabel' | transloco">
+        <ui-input
+          type="text"
+          name="modalLandmark"
+          [maxlength]="250"
+          [placeholder]="'account.addresses.landmarkPlaceholder' | transloco"
+          formControlName="landmark"
+        />
+      </ui-field>
+    </div>
+
+    <ui-checkbox
+      [label]="'account.addresses.setDefaultCheckbox' | transloco"
+      formControlName="isDefault"
+    />
+  </form>
+
+  <ng-container uiModalFooter>
+    <ui-button variant="secondary" size="md" (pressed)="closeAddressModal()">
+      {{ 'ui.confirm.cancel' | transloco }}
+    </ui-button>
+    <ui-button
+      type="submit"
+      variant="primary"
+      size="md"
+      [loading]="store.savingAddress()"
+      (pressed)="saveAddress()"
+    >
+      {{
+        editingAddress()
+          ? ('account.addresses.saveChangesButton' | transloco)
+          : ('account.addresses.saveAddressButton' | transloco)
+      }}
+    </ui-button>
+  </ng-container>
+</ui-modal>

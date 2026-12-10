@@ -1,0 +1,148 @@
+<section class="art-reviews" [attr.aria-label]="'artwork.reviews.sectionAria' | transloco">
+  <header class="art-reviews__header">
+    <div class="art-reviews__heading">
+      <span class="gallery-eyebrow">{{ 'artwork.reviews.eyebrow' | transloco }}</span>
+      <h2 class="art-reviews__title font-display">
+        {{ 'artwork.reviews.title' | transloco }}
+      </h2>
+    </div>
+
+    @if (effectiveCount() > 0) {
+      <div class="art-reviews__summary">
+        <span class="art-reviews__score font-display tabular-nums">
+          <bdi appBdi>{{ formattedAverage() }}</bdi>
+        </span>
+
+        <div class="art-reviews__score-meta">
+          <div
+            class="art-reviews__stars"
+            role="img"
+            [attr.aria-label]="
+              'artwork.reviews.ratingOutOfFive' | transloco: { rating: formattedAverage() }
+            "
+          >
+            @for (star of stars; track star) {
+              <svg
+                class="art-reviews__star"
+                [class.is-filled]="star <= roundedStars()"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 2.75l2.86 5.79 6.39.93-4.62 4.5 1.09 6.36L12 17.32l-5.72 3.01 1.09-6.36-4.62-4.5 6.39-.93L12 2.75z"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            }
+          </div>
+          <span class="art-reviews__count tabular-nums">
+            {{
+              effectiveCount() === 1
+                ? ('artwork.reviews.countSingle' | transloco)
+                : ('artwork.reviews.count' | transloco: { count: effectiveCount() })
+            }}
+          </span>
+        </div>
+      </div>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="art-reviews__skeletons" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="art-reviews__card art-reviews__card--skeleton">
+          <ui-skeleton variant="text" width="35%" height="1rem" />
+          <ui-skeleton variant="text" [lines]="2" />
+        </div>
+      }
+    </div>
+  } @else if (error(); as err) {
+    <ui-error-state [error]="err" (retry)="retry.emit()" />
+  } @else if (reviews().length === 0) {
+    <ui-empty-state
+      [compact]="true"
+      [eyebrow]="'artwork.reviews.emptyEyebrow' | transloco"
+      [title]="'artwork.reviews.emptyTitle' | transloco"
+      [description]="'artwork.reviews.emptyDescription' | transloco"
+    >
+      <lucide-icon
+        uiEmptyIcon
+        [img]="EmptyQuoteIcon"
+        [size]="22"
+        [strokeWidth]="1.5"
+        aria-hidden="true"
+      />
+    </ui-empty-state>
+  } @else {
+    <ul class="art-reviews__list">
+      @for (review of reviews(); track review.id) {
+        <li class="art-reviews__card">
+          <div class="art-reviews__card-top">
+            <div class="art-reviews__author-block">
+              <span class="art-reviews__author">{{ review.reviewerName }}</span>
+              <span class="art-reviews__verified">
+                <lucide-icon
+                  [img]="VerifiedIcon"
+                  [size]="13"
+                  [strokeWidth]="1.7"
+                  aria-hidden="true"
+                />
+                <span>{{ 'artwork.reviews.verifiedCollector' | transloco }}</span>
+              </span>
+            </div>
+
+            <time class="art-reviews__date tabular-nums" [attr.datetime]="review.createdAtUtc">
+              <bdi appBdi>{{ review.createdAtUtc | cairoDate: 'date' }}</bdi>
+            </time>
+          </div>
+
+          <div
+            class="art-reviews__stars"
+            role="img"
+            [attr.aria-label]="
+              'artwork.reviews.ratingOutOfFive' | transloco: { rating: review.rating }
+            "
+          >
+            @for (star of stars; track star) {
+              <svg
+                class="art-reviews__star"
+                [class.is-filled]="star <= review.rating"
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 2.75l2.86 5.79 6.39.93-4.62 4.5 1.09 6.36L12 17.32l-5.72 3.01 1.09-6.36-4.62-4.5 6.39-.93L12 2.75z"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            }
+          </div>
+
+          @if (review.text) {
+            <p class="art-reviews__text">{{ review.text }}</p>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (showPagination()) {
+      <div class="art-reviews__pagination">
+        <ui-pagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalItems]="totalCount()"
+          [pageSizeOptions]="[]"
+          (pageChange)="pageChange.emit($event)"
+        />
+      </div>
+    }
+  }
+</section>

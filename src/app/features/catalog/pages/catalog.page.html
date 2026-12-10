@@ -1,0 +1,190 @@
+<div class="catalog-page" #catalogTop>
+  <!-- Editorial Gallery Header Band -->
+  <section class="cat-header">
+    <div class="gallery-container cat-header__inner">
+      <div class="cat-header__copy">
+        <span class="gallery-eyebrow">{{ 'catalog.eyebrow' | transloco }}</span>
+        <h1 class="cat-header__title font-display">{{ 'catalog.title' | transloco }}</h1>
+        <p class="cat-header__subtitle">{{ 'catalog.subtitle' | transloco }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Storefront Workspace -->
+  <section class="cat-workspace">
+    <div class="gallery-container">
+      <!-- Toolbar (Count, Mobile Filter Trigger, Sort) -->
+      <div class="cat-toolbar">
+        <div class="cat-toolbar__start">
+          <button type="button" class="cat-mobile-filter-btn" (click)="openMobileFilters()">
+            <lucide-icon [img]="FilterIcon" [size]="16" [strokeWidth]="1.5" aria-hidden="true" />
+            <span>{{ 'catalog.filters.button' | transloco }}</span>
+            @if (store.activeFilterCount() > 0) {
+              <span class="cat-mobile-filter-badge tabular-nums">
+                {{ store.activeFilterCount() }}
+              </span>
+            }
+          </button>
+
+          <p class="cat-result-count tabular-nums" aria-live="polite">
+            @if (store.totalCount() === 1) {
+              {{ 'catalog.resultCountSingle' | transloco }}
+            } @else {
+              {{ 'catalog.resultCount' | transloco: { count: store.totalCount() } }}
+            }
+          </p>
+        </div>
+
+        <label class="cat-sort">
+          <span class="cat-sort__label">{{ 'catalog.sortLabel' | transloco }}</span>
+          <select
+            class="cat-sort__select"
+            [value]="store.filters().sort"
+            (change)="onSortChange($event)"
+          >
+            @for (opt of sortOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="store.filters().sort === opt.value">
+                {{ opt.labelKey | transloco }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <!-- Active Filter Chips Bar -->
+      @if (store.activeFilterChips().length > 0) {
+        <div
+          class="cat-chips"
+          role="region"
+          [attr.aria-label]="'catalog.filters.title' | transloco"
+        >
+          @for (chip of store.activeFilterChips(); track chip.key) {
+            <button
+              type="button"
+              class="cat-chip"
+              [attr.aria-label]="
+                'catalog.chips.remove' | transloco: { label: (chip.labelKey | transloco) }
+              "
+              (click)="store.removeFilter(chip.key)"
+            >
+              <span class="cat-chip__key">{{ chip.labelKey | transloco }}:</span>
+              @if (chip.isBdiLtr) {
+                <bdi appBdi class="cat-chip__val tabular-nums">{{ chip.value }}</bdi>
+              } @else if (chip.valueIsKey) {
+                <span class="cat-chip__val">{{ chip.value | transloco }}</span>
+              } @else {
+                <span class="cat-chip__val">{{ chip.value }}</span>
+              }
+              <lucide-icon [img]="RemoveIcon" [size]="13" [strokeWidth]="1.7" aria-hidden="true" />
+            </button>
+          }
+
+          <button type="button" class="cat-chips__clear" (click)="store.clearAllFilters()">
+            {{ 'catalog.filters.clearAll' | transloco }}
+          </button>
+        </div>
+      }
+
+      <!-- Two-Column Layout: Sticky Desktop Sidebar + 3-Column Museum Grid -->
+      <div class="cat-layout">
+        <aside class="cat-sidebar" [attr.aria-label]="'catalog.filters.title' | transloco">
+          <div class="cat-sidebar__inner">
+            <h2 class="cat-sidebar__heading font-display">
+              {{ 'catalog.filters.title' | transloco }}
+            </h2>
+            <app-catalog-filters
+              [filters]="store.filters()"
+              [searchInput]="store.searchInput()"
+              [categories]="store.categories()"
+              [mediums]="store.mediums()"
+              [hasActiveFilters]="store.hasActiveFilters()"
+              (searchChanged)="store.setSearchInput($event)"
+              (searchCleared)="store.clearSearch()"
+              (filtersPatched)="store.updateFilters($event)"
+              (clearedAll)="store.clearAllFilters()"
+            />
+          </div>
+        </aside>
+
+        <div class="cat-results">
+          <!-- State 1: Loading Skeletons -->
+          @if (store.loading()) {
+            <div class="cat-grid" aria-busy="true">
+              @for (slot of skeletonSlots; track slot) {
+                <div class="cat-skeleton-card">
+                  <ui-skeleton variant="frame" />
+                  <ui-skeleton variant="text" width="76%" />
+                  <ui-skeleton variant="text" width="52%" />
+                </div>
+              }
+            </div>
+          } @else if (store.error(); as err) {
+            <!-- State 2: Error Recovery -->
+            <ui-error-state [error]="err" (retry)="store.reload()" />
+          } @else if (store.isEmpty()) {
+            <!-- State 3: Empty State -->
+            <ui-empty-state
+              [eyebrow]="'catalog.empty.eyebrow' | transloco"
+              [title]="'catalog.empty.title' | transloco"
+              [description]="'catalog.empty.description' | transloco"
+            >
+              @if (store.hasActiveFilters()) {
+                <ui-button variant="primary" size="md" (pressed)="store.clearAllFilters()">
+                  {{ 'catalog.empty.reset' | transloco }}
+                </ui-button>
+              }
+              <a class="cat-empty-commission" [routerLink]="language.link('commission', 'new')">
+                {{ 'catalog.empty.commission' | transloco }}
+              </a>
+            </ui-empty-state>
+          } @else {
+            <!-- State 4: Success Gallery Grid + Pagination -->
+            <div class="cat-grid">
+              @for (art of store.items(); track art.id) {
+                <app-artwork-card [artwork]="art" surface="light" />
+              }
+            </div>
+
+            @if (store.totalCount() > store.pageSize) {
+              <div class="cat-pagination">
+                <ui-pagination
+                  [page]="store.filters().page"
+                  [pageSize]="store.pageSize"
+                  [totalItems]="store.totalCount()"
+                  (pageChange)="onPageChange($event)"
+                />
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Accessible Mobile/Tablet Filter Drawer (slides from inline-end, auto-flips in RTL) -->
+  <ui-drawer
+    [(open)]="mobileFiltersOpen"
+    [eyebrow]="'catalog.eyebrow' | transloco"
+    [title]="'catalog.filters.title' | transloco"
+    side="end"
+    width="md"
+  >
+    <app-catalog-filters
+      [filters]="store.filters()"
+      [searchInput]="store.searchInput()"
+      [categories]="store.categories()"
+      [mediums]="store.mediums()"
+      [hasActiveFilters]="store.hasActiveFilters()"
+      (searchChanged)="store.setSearchInput($event)"
+      (searchCleared)="store.clearSearch()"
+      (filtersPatched)="store.updateFilters($event)"
+      (clearedAll)="store.clearAllFilters()"
+    />
+
+    <div uiDrawerFooter class="cat-drawer-footer">
+      <ui-button variant="primary" size="md" [fullWidth]="true" (pressed)="closeMobileFilters()">
+        {{ 'catalog.filters.showResults' | transloco: { count: store.totalCount() } }}
+      </ui-button>
+    </div>
+  </ui-drawer>
+</div>

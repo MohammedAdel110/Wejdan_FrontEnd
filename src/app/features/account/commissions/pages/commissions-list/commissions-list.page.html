@@ -1,0 +1,116 @@
+<section class="cml-page" [attr.aria-label]="'commissions.list.pageAria' | transloco">
+  <header class="cml-header">
+    <div class="cml-header__copy">
+      <p class="gallery-eyebrow">{{ 'commissions.list.eyebrow' | transloco }}</p>
+      <h1 class="cml-header__title font-display">{{ 'commissions.list.title' | transloco }}</h1>
+      <p class="cml-header__subtitle">{{ 'commissions.list.subtitle' | transloco }}</p>
+    </div>
+
+    <a class="cml-new-btn" [routerLink]="language.link('commission', 'new')">
+      <lucide-icon [img]="PlusIcon" [size]="15" [strokeWidth]="1.8" aria-hidden="true" />
+      <span>{{ 'commissions.list.newCta' | transloco }}</span>
+    </a>
+  </header>
+
+  @if (store.loadingList() && !store.listInitialized()) {
+    <div class="cml-list" aria-busy="true">
+      @for (idx of [1, 2, 3]; track idx) {
+        <div class="cml-skeleton">
+          <div class="cml-skeleton__top">
+            <ui-skeleton variant="text" width="12rem" height="1.125rem" />
+            <ui-skeleton variant="rect" width="6rem" height="1.5rem" />
+          </div>
+          <ui-skeleton variant="text" width="55%" height="0.875rem" />
+        </div>
+      }
+    </div>
+  } @else if (store.listError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'commissions.list.errorTitle' | transloco"
+      (retry)="retry()"
+    />
+  } @else if (store.isListEmpty()) {
+    <ui-empty-state
+      [eyebrow]="'commissions.list.eyebrow' | transloco"
+      [title]="'commissions.list.emptyTitle' | transloco"
+      [description]="'commissions.list.emptyDesc' | transloco"
+    >
+      <lucide-icon uiEmptyIcon [img]="PaletteIcon" [size]="22" [strokeWidth]="1.5" />
+      <a class="cml-new-btn" [routerLink]="language.link('commission', 'new')">
+        <lucide-icon [img]="PlusIcon" [size]="15" [strokeWidth]="1.8" aria-hidden="true" />
+        <span>{{ 'commissions.list.newCta' | transloco }}</span>
+      </a>
+    </ui-empty-state>
+  } @else {
+    <ul class="cml-list" [attr.aria-label]="'commissions.list.listAria' | transloco">
+      @for (req of store.commissions(); track req.id) {
+        <li class="cml-card">
+          <a class="cml-card__link" [routerLink]="language.link('account', 'commissions', req.id)">
+            <div class="cml-card__top">
+              <div class="cml-card__title-group">
+                <span class="cml-card__medium font-display">
+                  {{ language.isRtl() ? req.mediumNameAr : req.mediumNameEn }}
+                </span>
+                <span class="cml-card__dims tabular-nums">
+                  <bdi appBdi>{{ req.widthCm }} × {{ req.heightCm }} cm</bdi>
+                </span>
+                <ui-badge variant="neutral">
+                  {{
+                    req.wantsFrame
+                      ? ('commissions.framing.framed' | transloco)
+                      : ('commissions.framing.unframed' | transloco)
+                  }}
+                </ui-badge>
+              </div>
+
+              <ui-badge [variant]="statusVariant(req.status)" [dot]="true">
+                {{ statusKey(req.status) | transloco }}
+              </ui-badge>
+            </div>
+
+            <div class="cml-card__bottom">
+              <div class="cml-card__meta">
+                <time [attr.datetime]="req.createdAtUtc">
+                  {{ req.createdAtUtc | cairoDate: 'datetime' }}
+                </time>
+                @if (req.latestQuote; as quote) {
+                  <span aria-hidden="true">·</span>
+                  <span class="cml-card__quote-price tabular-nums">
+                    <span>{{ 'commissions.list.latestQuote' | transloco }}:</span>
+                    <strong
+                      ><bdi appBdi>{{ quote.totalPrice | money }}</bdi></strong
+                    >
+                  </span>
+                }
+              </div>
+
+              <span class="cml-card__action">
+                <span>{{ 'commissions.list.viewDetails' | transloco }}</span>
+                <lucide-icon
+                  [img]="ArrowIcon"
+                  [size]="15"
+                  [strokeWidth]="1.6"
+                  class="icon-directional"
+                  aria-hidden="true"
+                />
+              </span>
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+
+    @if (store.totalCount() > store.pageSize()) {
+      <div class="cml-pagination">
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [totalItems]="store.totalCount()"
+          [disabled]="store.loadingList()"
+          (pageChange)="onPageChange($event)"
+        />
+      </div>
+    }
+  }
+</section>

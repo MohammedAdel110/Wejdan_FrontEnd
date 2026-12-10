@@ -1,0 +1,493 @@
+<section class="cart-page" [attr.aria-label]="'cart.pageAria' | transloco">
+  <div class="gallery-container cart-container">
+    <!-- Accessible live region for price, quantity, and promo status announcements -->
+    <div class="sr-only" aria-live="polite" aria-atomic="true">
+      {{ liveAnnouncement() }}
+    </div>
+
+    <!-- Editorial Header -->
+    <header class="cart-header">
+      <div class="cart-header__titles">
+        <p class="gallery-eyebrow">{{ 'cart.eyebrow' | transloco }}</p>
+        <h1 class="cart-header__title font-display">{{ 'cart.title' | transloco }}</h1>
+      </div>
+      @if (!cartStore.isStaffAccount() && cartStore.itemCount() > 0) {
+        <p class="cart-header__count tabular-nums">
+          {{
+            cartStore.itemCount() === 1
+              ? ('cart.countSingle' | transloco)
+              : ('cart.count' | transloco: { count: cartStore.itemCount() })
+          }}
+        </p>
+      }
+    </header>
+
+    <hr class="gallery-hairline" />
+
+    <!-- Staff Notice (SRS Section 2.2) -->
+    @if (cartStore.isStaffAccount()) {
+      <div class="cart-state-wrap">
+        <ui-empty-state
+          [eyebrow]="'cart.staff.eyebrow' | transloco"
+          [title]="'cart.staff.title' | transloco"
+          [description]="'cart.staff.description' | transloco"
+        >
+          <lucide-icon uiEmptyIcon [img]="LockIcon" [size]="22" [strokeWidth]="1.5" />
+          <a class="cart-link-btn" [routerLink]="staffDashboardLink()">
+            {{ 'cart.staff.returnToPortal' | transloco }}
+          </a>
+          <a class="cart-link-btn cart-link-btn--secondary" [routerLink]="language.link('store')">
+            {{ 'cart.continueExploring' | transloco }}
+          </a>
+        </ui-empty-state>
+      </div>
+    } @else if (cartStore.loading() && cartStore.displayItems().length === 0) {
+      <!-- Loading Skeletons -->
+      <div class="cart-layout" aria-busy="true" [attr.aria-label]="'common.loading' | transloco">
+        <div class="cart-items-col">
+          <div class="cart-skeleton-row">
+            <ui-skeleton width="6rem" height="7.5rem" />
+            <div class="cart-skeleton-row__body">
+              <ui-skeleton width="55%" height="1.4rem" />
+              <ui-skeleton width="35%" height="1rem" />
+              <ui-skeleton width="42%" height="2.25rem" />
+            </div>
+          </div>
+          <div class="cart-skeleton-row">
+            <ui-skeleton width="6rem" height="7.5rem" />
+            <div class="cart-skeleton-row__body">
+              <ui-skeleton width="62%" height="1.4rem" />
+              <ui-skeleton width="30%" height="1rem" />
+              <ui-skeleton width="42%" height="2.25rem" />
+            </div>
+          </div>
+        </div>
+        <aside class="cart-summary-col">
+          <div class="cart-summary-card">
+            <ui-skeleton width="45%" height="1.25rem" />
+            <ui-skeleton width="100%" height="2.5rem" />
+            <ui-skeleton width="100%" height="3.125rem" />
+          </div>
+        </aside>
+      </div>
+    } @else if (cartStore.loadError(); as err) {
+      <!-- Error State -->
+      <div class="cart-state-wrap">
+        <ui-error-state [error]="err" (retry)="retryLoad()" />
+      </div>
+    } @else if (cartStore.displayItems().length === 0) {
+      <!-- Empty Bag State -->
+      <div class="cart-state-wrap">
+        <ui-empty-state
+          [eyebrow]="'cart.empty.eyebrow' | transloco"
+          [title]="'cart.empty.title' | transloco"
+          [description]="'cart.empty.description' | transloco"
+        >
+          <lucide-icon uiEmptyIcon [img]="BagIcon" [size]="22" [strokeWidth]="1.5" />
+          <a class="cart-link-btn" [routerLink]="language.link('store')">
+            <span>{{ 'cart.empty.cta' | transloco }}</span>
+            <span class="icon-directional" aria-hidden="true">
+              <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+            </span>
+          </a>
+        </ui-empty-state>
+      </div>
+    } @else {
+      <!-- Revalidation Change / Availability Warnings Banner (FR-CART-02) -->
+      @if (cartStore.warnings().length > 0) {
+        <div class="cart-warnings" role="status" aria-live="polite">
+          <div class="cart-warnings__head">
+            <div class="cart-warnings__title-wrap">
+              <lucide-icon
+                class="cart-warnings__icon"
+                [img]="AlertIcon"
+                [size]="18"
+                [strokeWidth]="1.6"
+                aria-hidden="true"
+              />
+              <h2 class="cart-warnings__title">{{ 'cart.warnings.title' | transloco }}</h2>
+            </div>
+
+            @if (cartStore.hasUnavailableItems()) {
+              <ui-button
+                variant="secondary"
+                size="sm"
+                [loading]="cartStore.mutating()"
+                (pressed)="removeUnavailable()"
+              >
+                <lucide-icon uiButtonStart [img]="TrashIcon" [size]="14" aria-hidden="true" />
+                {{ 'cart.warnings.removeUnavailable' | transloco }}
+              </ui-button>
+            }
+          </div>
+
+          <ul class="cart-warnings__list">
+            @for (warning of cartStore.warnings(); track $index) {
+              <li>{{ formatWarningText(warning) }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- Two-Column Editorial Commerce Layout -->
+      <div class="cart-layout">
+        <!-- Line Items Column (inline-start) -->
+        <div class="cart-items-col">
+          <ul class="cart-list" [attr.aria-label]="'cart.itemsAria' | transloco">
+            @for (item of cartStore.displayItems(); track item.id) {
+              <li
+                class="cart-row"
+                [class.cart-row--unavailable]="!item.isAvailable"
+                [class.cart-row--busy]="isItemBusy(item.id)"
+              >
+                <!-- Artwork Thumbnail -->
+                <a
+                  class="cart-row__thumb"
+                  [routerLink]="
+                    item.slug ? language.link('artworks', item.slug) : language.link('store')
+                  "
+                  [attr.aria-label]="item.title"
+                >
+                  @if (item.coverThumbUrl) {
+                    <img
+                      class="cart-row__img no-rtl-flip"
+                      [src]="item.coverThumbUrl"
+                      [alt]="item.title"
+                      loading="lazy"
+                      appWatermarkProtect
+                    />
+                  } @else {
+                    <div class="cart-row__linen" aria-hidden="true">
+                      <lucide-icon [img]="BagIcon" [size]="20" [strokeWidth]="1.25" />
+                    </div>
+                  }
+                </a>
+
+                <!-- Line Details -->
+                <div class="cart-row__content">
+                  <div class="cart-row__top">
+                    <div class="cart-row__heading">
+                      <div class="cart-row__badges">
+                        <ui-badge
+                          [variant]="item.editionType === EditionType.Original ? 'info' : 'neutral'"
+                          size="sm"
+                        >
+                          {{
+                            item.editionType === EditionType.Original
+                              ? ('catalog.card.original' | transloco)
+                              : ('catalog.card.multiCopy' | transloco)
+                          }}
+                        </ui-badge>
+
+                        @if (!item.isAvailable) {
+                          <ui-badge variant="danger" size="sm">
+                            {{ 'cart.item.unavailableBadge' | transloco }}
+                          </ui-badge>
+                        } @else if (item.priceChanged) {
+                          <ui-badge variant="warning" size="sm">
+                            {{ 'cart.item.priceUpdatedBadge' | transloco }}
+                          </ui-badge>
+                        }
+                      </div>
+
+                      <h2 class="cart-row__title font-display">
+                        @if (item.slug) {
+                          <a
+                            class="cart-row__title-link"
+                            [routerLink]="language.link('artworks', item.slug)"
+                          >
+                            {{ item.title }}
+                          </a>
+                        } @else {
+                          <span>{{
+                            item.title || ('cart.item.unavailableArtwork' | transloco)
+                          }}</span>
+                        }
+                      </h2>
+
+                      <div class="cart-row__meta">
+                        @if (item.widthCm > 0 && item.heightCm > 0) {
+                          <span class="cart-row__meta-item">
+                            <bdi appBdi class="tabular-nums">
+                              {{ item.widthCm }} × {{ item.heightCm }} cm
+                            </bdi>
+                          </span>
+                        }
+                        @if (item.variantLabel) {
+                          <span class="cart-row__meta-sep" aria-hidden="true">·</span>
+                          <span class="cart-row__meta-item">{{ item.variantLabel }}</span>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- Line Price -->
+                    <div class="cart-row__pricing">
+                      @if (item.isAvailable) {
+                        <p class="cart-row__line-total tabular-nums">
+                          <bdi appBdi>{{ item.lineSubtotal | money }}</bdi>
+                        </p>
+                        @if (item.quantity > 1) {
+                          <p class="cart-row__unit-price tabular-nums">
+                            <bdi appBdi>{{ item.currentUnitPrice | money }}</bdi>
+                            <span>{{ 'cart.item.each' | transloco }}</span>
+                          </p>
+                        }
+                        @if (item.priceChanged) {
+                          <p class="cart-row__old-price tabular-nums">
+                            <span>{{ 'cart.item.was' | transloco }}</span>
+                            <bdi appBdi>{{ item.priceWhenAdded | money }}</bdi>
+                          </p>
+                        }
+                      } @else {
+                        <p class="cart-row__unavailable-label">
+                          {{ 'cart.item.excludedFromTotal' | transloco }}
+                        </p>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Controls Row: Framing, Quantity (BR-30), Remove -->
+                  <div class="cart-row__controls">
+                    <!-- Framing Control / Badge -->
+                    @if (item.canToggleFraming) {
+                      <div
+                        class="cart-framing-toggle"
+                        role="group"
+                        [attr.aria-label]="'artwork.configurator.framingLabel' | transloco"
+                      >
+                        <button
+                          type="button"
+                          class="cart-framing-toggle__btn"
+                          [class.is-active]="!item.isFramed"
+                          [disabled]="isItemBusy(item.id)"
+                          [attr.aria-pressed]="!item.isFramed"
+                          (click)="item.isFramed && toggleFraming(item)"
+                        >
+                          {{ 'artwork.configurator.unframed' | transloco }}
+                        </button>
+                        <button
+                          type="button"
+                          class="cart-framing-toggle__btn"
+                          [class.is-active]="item.isFramed"
+                          [disabled]="isItemBusy(item.id)"
+                          [attr.aria-pressed]="item.isFramed"
+                          (click)="!item.isFramed && toggleFraming(item)"
+                        >
+                          <lucide-icon [img]="FrameIcon" [size]="13" aria-hidden="true" />
+                          <span>{{ 'artwork.configurator.framed' | transloco }}</span>
+                        </button>
+                      </div>
+                    } @else {
+                      <span class="cart-framing-pill">
+                        <lucide-icon [img]="FrameIcon" [size]="13" aria-hidden="true" />
+                        <span>
+                          {{
+                            item.isFramed
+                              ? ('artwork.configurator.framed' | transloco)
+                              : ('artwork.configurator.unframed' | transloco)
+                          }}
+                        </span>
+                      </span>
+                    }
+
+                    <!-- Quantity Stepper (Locked to 1 for Originals per BR-30) -->
+                    @if (item.editionType === EditionType.Original) {
+                      <div
+                        class="cart-qty-locked"
+                        [attr.aria-label]="'cart.item.originalQtyLocked' | transloco"
+                      >
+                        <lucide-icon [img]="LockIcon" [size]="12" aria-hidden="true" />
+                        <span>{{ 'cart.item.qtyLabel' | transloco }}</span>
+                        <bdi appBdi class="tabular-nums">1</bdi>
+                        <span class="cart-qty-locked__hint">
+                          · {{ 'cart.item.uniqueOriginal' | transloco }}
+                        </span>
+                      </div>
+                    } @else {
+                      <div class="cart-qty-group">
+                        <div
+                          class="cart-stepper"
+                          role="group"
+                          [attr.aria-label]="
+                            'cart.item.quantityControlsAria' | transloco: { title: item.title }
+                          "
+                        >
+                          <button
+                            type="button"
+                            class="cart-stepper__btn"
+                            [disabled]="
+                              !item.isAvailable || item.quantity <= 1 || isItemBusy(item.id)
+                            "
+                            [attr.aria-label]="'cart.item.decreaseQty' | transloco"
+                            (click)="decrementQuantity(item)"
+                          >
+                            <lucide-icon [img]="MinusIcon" [size]="14" aria-hidden="true" />
+                          </button>
+                          <span class="cart-stepper__value tabular-nums">
+                            <bdi appBdi>{{ item.quantity }}</bdi>
+                          </span>
+                          <button
+                            type="button"
+                            class="cart-stepper__btn"
+                            [disabled]="!canIncrement(item) || isItemBusy(item.id)"
+                            [attr.aria-label]="'cart.item.increaseQty' | transloco"
+                            (click)="incrementQuantity(item)"
+                          >
+                            <lucide-icon [img]="PlusIcon" [size]="14" aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        @if (
+                          item.isAvailable &&
+                          item.availableStock !== null &&
+                          item.availableStock <= 5
+                        ) {
+                          <span class="cart-stock-hint">
+                            {{
+                              'artwork.configurator.lowStock'
+                                | transloco: { count: item.availableStock }
+                            }}
+                          </span>
+                        }
+                      </div>
+                    }
+
+                    <!-- Remove Action -->
+                    <button
+                      type="button"
+                      class="cart-remove-btn"
+                      [disabled]="isItemBusy(item.id)"
+                      [attr.aria-label]="'cart.item.removeAria' | transloco: { title: item.title }"
+                      (click)="removeItem(item)"
+                    >
+                      <lucide-icon [img]="TrashIcon" [size]="14" aria-hidden="true" />
+                      <span>{{ 'cart.item.remove' | transloco }}</span>
+                    </button>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <div class="cart-footer-nav">
+            <a class="cart-back-link" [routerLink]="language.link('store')">
+              {{ 'cart.continueExploring' | transloco }}
+            </a>
+            <p class="cart-non-reserve-note">{{ 'cart.nonReservationNote' | transloco }}</p>
+          </div>
+        </div>
+
+        <!-- Sticky Order Summary Column (inline-end) -->
+        <aside class="cart-summary-col" [attr.aria-label]="'cart.summary.ariaLabel' | transloco">
+          <div class="cart-summary-card">
+            <h2 class="cart-summary-card__title font-display">
+              {{ 'cart.summary.title' | transloco }}
+            </h2>
+
+            <hr class="gallery-hairline" />
+
+            <!-- Promo Code Box (FR-CART-03) -->
+            @if (authStore.isCustomer()) {
+              <app-promo-code-box
+                inputId="cart-promo-input"
+                [appliedCode]="cartStore.promoPreview()?.code ?? null"
+                [discountAmount]="cartStore.promoPreview()?.discountAmount ?? 0"
+                [loading]="cartStore.applyingPromo()"
+                [disabled]="cartStore.hasUnavailableItems()"
+                [errorMessage]="cartStore.promoErrorMessage()"
+                (applyCode)="applyPromo($event)"
+                (removeCode)="clearPromo()"
+              />
+            } @else {
+              <div class="cart-guest-promo-note">
+                <lucide-icon [img]="TagIcon" [size]="15" aria-hidden="true" />
+                <p>{{ 'cart.promo.guestNote' | transloco }}</p>
+              </div>
+            }
+
+            <hr class="gallery-hairline" />
+
+            <!-- Monetary Breakdown -->
+            <dl class="cart-totals">
+              <div class="cart-totals__row">
+                <dt>{{ 'cart.summary.subtotal' | transloco }}</dt>
+                <dd class="tabular-nums">
+                  <bdi appBdi>{{ cartStore.subtotal() | money }}</bdi>
+                </dd>
+              </div>
+
+              @if (cartStore.promoPreview(); as promo) {
+                <div class="cart-totals__row cart-totals__row--discount">
+                  <dt>
+                    {{ 'cart.summary.discount' | transloco }}
+                    (<bdi dir="ltr">{{ promo.code }}</bdi
+                    >)
+                  </dt>
+                  <dd class="tabular-nums">
+                    −<bdi appBdi>{{ promo.discountAmount | money }}</bdi>
+                  </dd>
+                </div>
+              }
+
+              <div class="cart-totals__row cart-totals__row--muted">
+                <dt>{{ 'cart.summary.shipping' | transloco }}</dt>
+                <dd>{{ 'cart.summary.shippingAtCheckout' | transloco }}</dd>
+              </div>
+
+              <hr class="gallery-hairline" />
+
+              <div class="cart-totals__row cart-totals__row--total">
+                <dt>{{ 'cart.summary.estimatedTotal' | transloco }}</dt>
+                <dd class="tabular-nums">
+                  <bdi appBdi>{{ cartStore.estimatedTotalBeforeShipping() | money }}</bdi>
+                </dd>
+              </div>
+            </dl>
+
+            @if (cartStore.hasUnavailableItems()) {
+              <p class="cart-summary-card__block-hint" role="alert">
+                {{ 'cart.summary.removeUnavailableToProceed' | transloco }}
+              </p>
+            }
+
+            <!-- Primary CTA -->
+            @if (isGuest()) {
+              <a
+                class="cart-checkout-link"
+                [class.is-disabled]="!cartStore.canProceedToCheckout()"
+                [attr.aria-disabled]="!cartStore.canProceedToCheckout() ? 'true' : null"
+                [routerLink]="cartStore.canProceedToCheckout() ? language.link('sign-in') : null"
+                [queryParams]="cartStore.canProceedToCheckout() ? signInQueryParams() : null"
+              >
+                <span>{{ 'cart.cta.signInToCheckout' | transloco }}</span>
+                <span class="icon-directional" aria-hidden="true">
+                  <lucide-icon [img]="ArrowIcon" [size]="16" [strokeWidth]="1.6" />
+                </span>
+              </a>
+              <p class="cart-guest-merge-note">{{ 'cart.cta.guestMergeHint' | transloco }}</p>
+            } @else {
+              <ui-button
+                variant="primary"
+                size="lg"
+                [fullWidth]="true"
+                [disabled]="!cartStore.canProceedToCheckout() || cartStore.mutating()"
+                (pressed)="proceedToCheckout()"
+              >
+                {{ 'cart.cta.proceedToCheckout' | transloco }}
+                <span uiButtonEnd class="icon-directional" aria-hidden="true">
+                  <lucide-icon [img]="ArrowIcon" [size]="16" [strokeWidth]="1.6" />
+                </span>
+              </ui-button>
+            }
+
+            <!-- Trust Note -->
+            <div class="cart-trust-note">
+              <lucide-icon [img]="ShieldIcon" [size]="15" [strokeWidth]="1.5" aria-hidden="true" />
+              <p>{{ 'cart.summary.trustNote' | transloco }}</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    }
+  </div>
+</section>

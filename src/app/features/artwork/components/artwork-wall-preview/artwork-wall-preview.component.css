@@ -1,0 +1,262 @@
+:host {
+  display: block;
+
+  /* Light Mode Architectural Plaster Wall Palette */
+  --wall-stop-top: #f2ede4;
+  --wall-stop-bottom: #e5ddd0;
+  --wall-light-start: rgba(255, 253, 246, 0.62);
+  --wall-light-mid: rgba(255, 252, 244, 0.24);
+  --wall-light-end: rgba(255, 252, 244, 0);
+  --wall-baseboard: #ebe4d8;
+  --wall-molding: rgba(154, 138, 115, 0.42);
+  --wall-floor-top: #d8ccb8;
+  --wall-floor-bottom: #cbbda6;
+  --wall-floor-line: rgba(107, 102, 95, 0.35);
+
+  /* Light Mode Minimalist Contemporary Sofa */
+  --sofa-shadow: rgba(43, 42, 40, 0.16);
+  --sofa-leg: #4a453f;
+  --sofa-back: #cfc5b5;
+  --sofa-cushion: #dfd7c9;
+  --sofa-arm: #d4cab9;
+  --sofa-seat: #e5ded1;
+  --sofa-base: #c3b7a5;
+
+  /* Frame & Canvas */
+  --wall-frame-outer: #272420;
+  --wall-frame-rabbet: rgba(201, 183, 156, 0.55);
+  --wall-canvas-bg: #f6f1e8;
+  --wall-guide-ink: #6b665f;
+}
+
+:host-context(html[data-theme='dark']) {
+  /* Night Mode Moody Museum Slate-Obsidian Wall Palette */
+  --wall-stop-top: #22201d;
+  --wall-stop-bottom: #171614;
+  --wall-light-start: rgba(242, 228, 200, 0.16);
+  --wall-light-mid: rgba(242, 228, 200, 0.06);
+  --wall-light-end: rgba(242, 228, 200, 0);
+  --wall-baseboard: #1d1b18;
+  --wall-molding: rgba(201, 181, 150, 0.2);
+  --wall-floor-top: #131210;
+  --wall-floor-bottom: #0d0c0b;
+  --wall-floor-line: rgba(201, 181, 150, 0.22);
+
+  /* Night Mode Charcoal-Velvet Contemporary Sofa */
+  --sofa-shadow: rgba(0, 0, 0, 0.55);
+  --sofa-leg: #0f0e0d;
+  --sofa-back: #2d2b28;
+  --sofa-cushion: #383531;
+  --sofa-arm: #312f2b;
+  --sofa-seat: #3f3c37;
+  --sofa-base: #262421;
+
+  /* Frame & Canvas */
+  --wall-frame-outer: #463e34;
+  --wall-frame-rabbet: rgba(201, 181, 150, 0.45);
+  --wall-canvas-bg: #26231e;
+  --wall-guide-ink: #ada599;
+}
+
+.wall-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.wall-preview__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.wall-preview__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wall-preview__title {
+  font-size: clamp(1.5rem, 2.8vw, 2.125rem);
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.wall-preview__frame-switch {
+  display: inline-flex;
+  padding: 0.25rem;
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  gap: 0.25rem;
+}
+
+.wall-preview__switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: 0.4375rem;
+  padding-inline: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-gallery),
+    color var(--duration-fast) var(--ease-gallery),
+    border-color var(--duration-fast) var(--ease-gallery);
+}
+
+.wall-preview__switch-btn.is-active {
+  background-color: var(--surface-elevated);
+  border-color: var(--brand-ribbon-border);
+  color: var(--ink);
+}
+
+.wall-preview__switch-surcharge {
+  font-size: 0.75rem;
+  color: var(--brand-ribbon-deep);
+}
+
+/* SVG Stage Container */
+.wall-preview__stage {
+  position: relative;
+  inline-size: 100%;
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.wall-preview__svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 38rem;
+  margin-inline: auto;
+}
+
+/* SVG Semantic Theme Bindings */
+.wall-stop-top {
+  stop-color: var(--wall-stop-top);
+}
+
+.wall-stop-bottom {
+  stop-color: var(--wall-stop-bottom);
+}
+
+.wall-light-start {
+  stop-color: var(--wall-light-start);
+}
+
+.wall-light-mid {
+  stop-color: var(--wall-light-mid);
+}
+
+.wall-light-end {
+  stop-color: var(--wall-light-end);
+}
+
+.wall-floor-top {
+  stop-color: var(--wall-floor-top);
+}
+
+.wall-floor-bottom {
+  stop-color: var(--wall-floor-bottom);
+}
+
+.wall-svg__baseboard {
+  fill: var(--wall-baseboard);
+}
+
+.wall-svg__molding-line {
+  stroke: var(--wall-molding);
+}
+
+.wall-svg__floor-line {
+  stroke: var(--wall-floor-line);
+}
+
+.wall-svg__sofa-shadow {
+  fill: var(--sofa-shadow);
+}
+
+.wall-svg__sofa-leg {
+  fill: var(--sofa-leg);
+}
+
+.wall-svg__sofa-back {
+  fill: var(--sofa-back);
+}
+
+.wall-svg__sofa-cushion {
+  fill: var(--sofa-cushion);
+}
+
+.wall-svg__sofa-arm {
+  fill: var(--sofa-arm);
+}
+
+.wall-svg__sofa-seat {
+  fill: var(--sofa-seat);
+}
+
+.wall-svg__sofa-base {
+  fill: var(--sofa-base);
+}
+
+.wall-svg__frame-outer {
+  fill: var(--wall-frame-outer);
+}
+
+.wall-svg__frame-rabbet {
+  stroke: var(--wall-frame-rabbet);
+}
+
+.wall-svg__canvas-bg {
+  fill: var(--wall-canvas-bg);
+}
+
+.wall-svg__canvas-fallback-border {
+  stroke: var(--wall-frame-rabbet);
+}
+
+.wall-svg__guide-line {
+  stroke: var(--wall-guide-ink);
+  opacity: 0.72;
+}
+
+.wall-svg__guide-text {
+  fill: var(--wall-guide-ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Caption Footer */
+.wall-preview__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.wall-preview__caption {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.wall-preview__meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}

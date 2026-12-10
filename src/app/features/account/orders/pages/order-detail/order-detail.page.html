@@ -1,0 +1,465 @@
+<section class="od-page" [attr.aria-label]="'orders.detail.pageAria' | transloco">
+  <a class="od-back-link" [routerLink]="language.link('account', 'orders')">
+    <lucide-icon [img]="BackIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+    <span>{{ 'orders.detail.backToOrders' | transloco }}</span>
+  </a>
+
+  @if (store.loadingDetail() && !order()) {
+    <div class="od-skeleton-stack" aria-busy="true">
+      <ui-skeleton variant="text" width="14rem" height="2rem" />
+      <ui-skeleton variant="rect" width="100%" height="10rem" />
+      <ui-skeleton variant="rect" width="100%" height="14rem" />
+    </div>
+  } @else if (store.detailNotFound()) {
+    <ui-empty-state
+      [eyebrow]="'orders.detail.notFoundEyebrow' | transloco"
+      [title]="'orders.detail.notFoundTitle' | transloco"
+      [description]="'orders.detail.notFoundDesc' | transloco"
+    >
+      <lucide-icon uiEmptyIcon [img]="PackageIcon" [size]="22" [strokeWidth]="1.5" />
+      <a class="od-primary-link" [routerLink]="language.link('account', 'orders')">
+        {{ 'orders.detail.backToOrders' | transloco }}
+      </a>
+    </ui-empty-state>
+  } @else if (store.detailError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'orders.detail.errorTitle' | transloco"
+      (retry)="retryLoad()"
+    />
+  } @else if (order(); as current) {
+    <header class="od-header">
+      <div class="od-header__copy">
+        <div class="od-header__eyebrow-row">
+          <span class="gallery-eyebrow">{{ 'orders.detail.eyebrow' | transloco }}</span>
+          <ui-badge [variant]="current.type === OrderType.Commission ? 'info' : 'neutral'">
+            @if (current.type === OrderType.Commission) {
+              <lucide-icon [img]="PaletteIcon" [size]="12" [strokeWidth]="1.6" aria-hidden="true" />
+            }
+            <span>{{ typeKey(current.type) | transloco }}</span>
+          </ui-badge>
+        </div>
+
+        <h1 class="od-header__title font-display tabular-nums">
+          <bdi appBdi>{{ current.orderNumber }}</bdi>
+        </h1>
+
+        <div class="od-header__meta">
+          <time [attr.datetime]="current.createdAtUtc">
+            {{ current.createdAtUtc | cairoDate: 'datetime' }}
+          </time>
+          <span aria-hidden="true">·</span>
+          <span>
+            {{
+              current.paymentMethod === PaymentMethod.Online
+                ? ('orders.paymentMethod.online' | transloco)
+                : ('orders.paymentMethod.cod' | transloco)
+            }}
+          </span>
+        </div>
+
+        <div class="od-header__badges">
+          <ui-badge [variant]="statusVariant(current.status)" size="md" [dot]="true">
+            {{ statusKey(current.status) | transloco }}
+          </ui-badge>
+          <ui-badge [variant]="paymentVariant(current.paymentStatus)" size="md">
+            {{ paymentKey(current.paymentStatus) | transloco }}
+          </ui-badge>
+        </div>
+      </div>
+
+      <div class="od-header__actions">
+        <ui-button
+          variant="secondary"
+          size="sm"
+          [loading]="store.downloadingInvoice()"
+          (pressed)="onDownloadInvoice(language.lang())"
+        >
+          <lucide-icon [img]="DownloadIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true" />
+          <span>{{ 'orders.detail.downloadInvoice' | transloco }}</span>
+        </ui-button>
+
+        <ui-button
+          variant="ghost"
+          size="sm"
+          [disabled]="store.downloadingInvoice()"
+          (pressed)="onDownloadInvoice(alternateLang())"
+        >
+          <span>
+            {{
+              alternateLang() === 'ar'
+                ? ('orders.detail.invoiceAr' | transloco)
+                : ('orders.detail.invoiceEn' | transloco)
+            }}
+          </span>
+        </ui-button>
+      </div>
+    </header>
+
+    <!-- Contextual Callout 1: Retry Unpaid Online Order -->
+    @if (canRetryPayment()) {
+      <section class="od-callout od-callout--warning" role="region" aria-live="polite">
+        <div class="od-callout__copy">
+          <div class="od-callout__title-row">
+            <lucide-icon [img]="ClockIcon" [size]="18" [strokeWidth]="1.6" aria-hidden="true" />
+            <h2 class="od-callout__title">{{ 'orders.retryPayment.title' | transloco }}</h2>
+          </div>
+          <p class="od-callout__desc">{{ 'orders.retryPayment.desc' | transloco }}</p>
+          @if (reservationCountdown(); as remaining) {
+            <p class="od-callout__countdown tabular-nums">
+              <span>{{ 'orders.retryPayment.countdown' | transloco }}:</span>
+              <strong
+                ><bdi appBdi>{{ remaining }}</bdi></strong
+              >
+            </p>
+          }
+        </div>
+        <ui-button
+          variant="accent"
+          size="md"
+          [loading]="store.initiatingPayment()"
+          (pressed)="onInitiatePayment()"
+        >
+          <lucide-icon [img]="CardIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+          <span>{{ 'orders.retryPayment.cta' | transloco }}</span>
+        </ui-button>
+      </section>
+    }
+
+    <!-- Contextual Callout 2: Pay Commission Balance (Ready + balanceDue > 0) -->
+    @if (canPayBalance()) {
+      <section class="od-callout od-callout--accent" role="region" aria-live="polite">
+        <div class="od-callout__copy">
+          <span class="gallery-eyebrow">{{ 'orders.payBalance.eyebrow' | transloco }}</span>
+          <h2 class="od-callout__title font-display">
+            {{ 'orders.payBalance.title' | transloco }}
+          </h2>
+          <p class="od-callout__desc">{{ 'orders.payBalance.desc' | transloco }}</p>
+          <dl class="od-balance-mini">
+            <div>
+              <dt>{{ 'orders.summary.depositPaid' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.amountPaid | money }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'orders.summary.shipping' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.shippingFee | money }}</bdi>
+              </dd>
+            </div>
+            <div class="od-balance-mini__due">
+              <dt>{{ 'orders.summary.balanceDue' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.balanceDue | money }}</bdi>
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <ui-button
+          variant="accent"
+          size="lg"
+          [loading]="store.initiatingPayment()"
+          (pressed)="onInitiatePayment()"
+        >
+          <lucide-icon [img]="CardIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+          <span>{{ 'orders.payBalance.cta' | transloco }}</span>
+        </ui-button>
+      </section>
+    }
+
+    <!-- Architectural Status Timeline -->
+    <app-order-timeline [status]="current.status" [history]="current.statusHistory" />
+
+    <div class="od-grid">
+      <!-- Acquired Items & Verified Reviews -->
+      <section class="od-card">
+        <div class="od-card__head">
+          <span class="gallery-eyebrow">{{ 'orders.detail.itemsEyebrow' | transloco }}</span>
+          <h2 class="od-card__title font-display">{{ 'orders.detail.itemsTitle' | transloco }}</h2>
+        </div>
+
+        <ul class="od-items">
+          @for (item of current.items; track item.id) {
+            <li class="od-item">
+              <div class="od-item__thumb">
+                @if (item.imageUrl) {
+                  <img
+                    class="od-item__img no-rtl-flip"
+                    [src]="item.imageUrl"
+                    [alt]="language.isRtl() ? item.titleAr : item.titleEn"
+                    loading="lazy"
+                  />
+                } @else {
+                  <lucide-icon
+                    [img]="PaletteIcon"
+                    [size]="20"
+                    [strokeWidth]="1.4"
+                    aria-hidden="true"
+                  />
+                }
+              </div>
+
+              <div class="od-item__body">
+                <div class="od-item__top">
+                  <h3 class="od-item__title">
+                    {{ language.isRtl() ? item.titleAr : item.titleEn }}
+                  </h3>
+                  <span class="od-item__price tabular-nums">
+                    <bdi appBdi>{{ item.lineTotal | money }}</bdi>
+                  </span>
+                </div>
+
+                <p class="od-item__specs">
+                  <span>{{ language.isRtl() ? item.mediumAr : item.mediumEn }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular-nums">
+                    <bdi appBdi>{{ item.widthCm }} × {{ item.heightCm }} cm</bdi>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {{
+                      item.isFramed
+                        ? ('commissions.framing.framed' | transloco)
+                        : ('commissions.framing.unframed' | transloco)
+                    }}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular-nums">
+                    {{ 'checkout.summary.qtyShort' | transloco: { qty: item.quantity } }}
+                  </span>
+                </p>
+
+                @if (isReviewEligibleOrder() && item.artworkId) {
+                  <div class="od-item__review-row">
+                    @if (existingReviewForItem(item); as review) {
+                      <span class="od-review-pill tabular-nums">
+                        <lucide-icon
+                          [img]="StarIcon"
+                          [size]="13"
+                          [strokeWidth]="1.8"
+                          aria-hidden="true"
+                        />
+                        <bdi appBdi>{{ review.rating }} / 5</bdi>
+                      </span>
+                      <ui-button variant="secondary" size="sm" (pressed)="openReviewModal(item)">
+                        {{ 'orders.reviews.editButton' | transloco }}
+                      </ui-button>
+                    } @else {
+                      <ui-button variant="secondary" size="sm" (pressed)="openReviewModal(item)">
+                        <lucide-icon
+                          [img]="StarIcon"
+                          [size]="14"
+                          [strokeWidth]="1.6"
+                          aria-hidden="true"
+                        />
+                        <span>{{ 'orders.reviews.writeButton' | transloco }}</span>
+                      </ui-button>
+                    }
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- Financial Summary & Delivery Destination -->
+      <div class="od-side-col">
+        <section class="od-card">
+          <div class="od-card__head">
+            <span class="gallery-eyebrow">{{ 'orders.summary.eyebrow' | transloco }}</span>
+            <h2 class="od-card__title font-display">{{ 'orders.summary.title' | transloco }}</h2>
+          </div>
+
+          <dl class="od-totals">
+            <div class="od-totals__row">
+              <dt>{{ 'orders.summary.subtotal' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.subtotal | money }}</bdi>
+              </dd>
+            </div>
+            @if (current.discountAmount > 0) {
+              <div class="od-totals__row od-totals__row--discount">
+                <dt>
+                  {{ 'orders.summary.discount' | transloco }}
+                  @if (current.promoCodeText) {
+                    <span class="od-promo-tag"
+                      ><bdi appBdi>{{ current.promoCodeText }}</bdi></span
+                    >
+                  }
+                </dt>
+                <dd class="tabular-nums">
+                  <bdi appBdi>-{{ current.discountAmount | money }}</bdi>
+                </dd>
+              </div>
+            }
+            <div class="od-totals__row">
+              <dt>{{ 'orders.summary.shipping' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.shippingFee | money }}</bdi>
+              </dd>
+            </div>
+            <div class="od-totals__row od-totals__row--total">
+              <dt>{{ 'orders.summary.total' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.total | money }}</bdi>
+              </dd>
+            </div>
+            @if (current.depositAmount) {
+              <div class="od-totals__row">
+                <dt>{{ 'orders.summary.depositRequired' | transloco }}</dt>
+                <dd class="tabular-nums">
+                  <bdi appBdi>{{ current.depositAmount | money }}</bdi>
+                </dd>
+              </div>
+            }
+            <div class="od-totals__row">
+              <dt>{{ 'orders.summary.amountPaid' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi appBdi>{{ current.amountPaid | money }}</bdi>
+              </dd>
+            </div>
+            <div class="od-totals__row">
+              <dt>{{ 'orders.summary.balanceDue' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <strong
+                  ><bdi appBdi>{{ current.balanceDue | money }}</bdi></strong
+                >
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="od-card">
+          <div class="od-card__head">
+            <span class="gallery-eyebrow">{{ 'orders.delivery.eyebrow' | transloco }}</span>
+            <h2 class="od-card__title font-display">{{ 'orders.delivery.title' | transloco }}</h2>
+          </div>
+
+          <div class="od-address">
+            <lucide-icon [img]="MapPinIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+            <div class="od-address__lines">
+              <p class="od-address__name">{{ current.customerName }}</p>
+              <p class="od-address__text">{{ current.addressText }}</p>
+              <p class="od-address__gov">
+                {{ language.isRtl() ? current.governorateNameAr : current.governorateNameEn }}
+              </p>
+              <p class="od-address__phone tabular-nums">
+                <bdi appBdi>{{ current.phone }}</bdi>
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Payment Transactions History -->
+    @if (current.payments && current.payments.length > 0) {
+      <section class="od-card">
+        <div class="od-card__head">
+          <span class="gallery-eyebrow">{{ 'orders.payments.eyebrow' | transloco }}</span>
+          <h2 class="od-card__title font-display">{{ 'orders.payments.title' | transloco }}</h2>
+        </div>
+
+        <ul class="od-tx-list">
+          @for (tx of current.payments; track tx.id) {
+            <li class="od-tx-row">
+              <div class="od-tx-row__main">
+                <div class="od-tx-row__title-row">
+                  <span class="od-tx-row__purpose">{{ purposeKey(tx.purpose) | transloco }}</span>
+                  <ui-badge [variant]="txStatusVariant(tx.status)">
+                    {{ txStatusKey(tx.status) | transloco }}
+                  </ui-badge>
+                </div>
+                <p class="od-tx-row__ref tabular-nums">
+                  <bdi appBdi>{{ tx.merchantReference }}</bdi>
+                  <span aria-hidden="true">·</span>
+                  <time [attr.datetime]="tx.createdAtUtc">
+                    {{ tx.createdAtUtc | cairoDate: 'datetime' }}
+                  </time>
+                </p>
+              </div>
+              <span class="od-tx-row__amount tabular-nums">
+                <bdi appBdi>{{ tx.amount | money }}</bdi>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Cancellation Info or Customer Cancel Action (Strictly Pending | Confirmed) -->
+    @if (cancelReason(current.cancelReasonCode); as reasonKey) {
+      <section class="od-card od-card--muted">
+        <div class="od-cancel-info">
+          <lucide-icon [img]="AlertIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+          <span>
+            {{ 'orders.cancel.reasonPrefix' | transloco }}:
+            <strong>{{ reasonKey | transloco }}</strong>
+          </span>
+        </div>
+      </section>
+    }
+
+    @if (canCancel()) {
+      <section class="od-card od-card--danger">
+        <div class="od-cancel-box">
+          <div class="od-cancel-box__copy">
+            <h2 class="od-cancel-box__title">{{ 'orders.cancel.sectionTitle' | transloco }}</h2>
+            <p class="od-cancel-box__desc">
+              {{
+                (current.amountPaid > 0
+                  ? 'orders.cancel.sectionDescPaid'
+                  : 'orders.cancel.sectionDescUnpaid'
+                ) | transloco
+              }}
+            </p>
+
+            @if (cancelNoteOpen()) {
+              <div class="od-cancel-note">
+                <label for="order-cancel-note" class="od-cancel-note__label">
+                  {{ 'orders.cancel.noteLabel' | transloco }}
+                </label>
+                <textarea
+                  id="order-cancel-note"
+                  class="od-cancel-note__input"
+                  rows="2"
+                  maxlength="1000"
+                  [ngModel]="cancelNote()"
+                  (ngModelChange)="cancelNote.set($event)"
+                  [placeholder]="'orders.cancel.notePlaceholder' | transloco"
+                ></textarea>
+              </div>
+            } @else {
+              <button type="button" class="od-note-toggle" (click)="cancelNoteOpen.set(true)">
+                <lucide-icon [img]="NoteIcon" [size]="14" [strokeWidth]="1.6" aria-hidden="true" />
+                <span>{{ 'orders.cancel.addNoteToggle' | transloco }}</span>
+              </button>
+            }
+          </div>
+
+          <ui-button
+            variant="danger"
+            size="md"
+            [loading]="store.cancelling()"
+            (pressed)="onCancelOrder()"
+          >
+            <lucide-icon [img]="CancelIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true" />
+            <span>{{ 'orders.cancel.button' | transloco }}</span>
+          </ui-button>
+        </div>
+      </section>
+    }
+
+    <!-- Verified Review Modal -->
+    <app-review-form-modal
+      [(open)]="reviewModalOpen"
+      [artworkTitle]="activeReviewArtworkTitle()"
+      [existingReview]="activeExistingReview()"
+      [submitting]="store.savingReview()"
+      [serverError]="reviewServerError()"
+      (submitted)="onReviewSubmitted($event)"
+    />
+  }
+</section>

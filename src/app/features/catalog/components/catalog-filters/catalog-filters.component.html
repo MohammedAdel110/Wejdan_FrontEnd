@@ -1,0 +1,257 @@
+<div class="cat-filters">
+  <!-- Bilingual Search -->
+  <div class="cf-group">
+    <label class="cf-label" for="catalog-search-input">
+      {{ 'catalog.filters.searchLabel' | transloco }}
+    </label>
+    <div class="cf-search-wrap">
+      <lucide-icon
+        class="cf-search-icon"
+        [img]="SearchIcon"
+        [size]="16"
+        [strokeWidth]="1.5"
+        aria-hidden="true"
+      />
+      <input
+        id="catalog-search-input"
+        type="search"
+        class="cf-search-input"
+        [ngModel]="searchInput()"
+        (ngModelChange)="searchChanged.emit($event)"
+        [placeholder]="'catalog.filters.searchPlaceholder' | transloco"
+      />
+      @if (searchInput().length > 0) {
+        <button
+          type="button"
+          class="cf-search-clear"
+          [attr.aria-label]="'catalog.filters.clearSearch' | transloco"
+          (click)="searchCleared.emit()"
+        >
+          <lucide-icon [img]="ClearIcon" [size]="14" [strokeWidth]="1.6" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  </div>
+
+  <hr class="gallery-hairline" />
+
+  <!-- Availability -->
+  <fieldset class="cf-group cf-fieldset">
+    <legend class="cf-label">{{ 'catalog.filters.availability' | transloco }}</legend>
+    <div class="cf-stack">
+      @for (opt of availabilityOptions; track opt.value) {
+        <button
+          type="button"
+          class="cf-choice"
+          [class.is-active]="filters().availability === opt.value"
+          [attr.aria-pressed]="filters().availability === opt.value"
+          (click)="setAvailability(opt.value)"
+        >
+          <span class="cf-choice__dot" aria-hidden="true"></span>
+          <span>{{ opt.labelKey | transloco }}</span>
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <hr class="gallery-hairline" />
+
+  <!-- Category -->
+  <fieldset class="cf-group cf-fieldset">
+    <legend class="cf-label">{{ 'catalog.filters.category' | transloco }}</legend>
+    <div class="cf-stack">
+      <button
+        type="button"
+        class="cf-choice"
+        [class.is-active]="!filters().category"
+        [attr.aria-pressed]="!filters().category"
+        (click)="setCategory(null)"
+      >
+        <span class="cf-choice__dot" aria-hidden="true"></span>
+        <span>{{ 'catalog.filters.allCategories' | transloco }}</span>
+      </button>
+
+      @for (cat of categories(); track cat.id) {
+        <button
+          type="button"
+          class="cf-choice"
+          [class.is-active]="filters().category === cat.slug || filters().category === cat.id"
+          [attr.aria-pressed]="filters().category === cat.slug || filters().category === cat.id"
+          (click)="setCategory(cat.slug)"
+        >
+          <span class="cf-choice__dot" aria-hidden="true"></span>
+          <span>{{ cat.name }}</span>
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <hr class="gallery-hairline" />
+
+  <!-- Medium -->
+  <div class="cf-group">
+    <label class="cf-label" for="catalog-medium-select">
+      {{ 'catalog.filters.medium' | transloco }}
+    </label>
+    <select
+      id="catalog-medium-select"
+      class="cf-select"
+      [value]="filters().medium ?? ''"
+      (change)="onMediumChange($event)"
+    >
+      <option value="">{{ 'catalog.filters.allMediums' | transloco }}</option>
+      @for (med of mediums(); track med.id) {
+        <option [value]="med.id" [selected]="filters().medium === med.id">{{ med.name }}</option>
+      }
+    </select>
+  </div>
+
+  <hr class="gallery-hairline" />
+
+  <!-- Framing -->
+  <fieldset class="cf-group cf-fieldset">
+    <legend class="cf-label">{{ 'catalog.filters.framing' | transloco }}</legend>
+    <div class="cf-framing-grid">
+      @for (opt of framingOptions; track opt.labelKey) {
+        <button
+          type="button"
+          class="cf-pill"
+          [class.is-active]="filters().framing === opt.value"
+          [attr.aria-pressed]="filters().framing === opt.value"
+          (click)="setFraming(opt.value)"
+        >
+          {{ opt.labelKey | transloco }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <hr class="gallery-hairline" />
+
+  <!-- Numeric Ranges Form -->
+  <form class="cf-ranges-form" (ngSubmit)="commitRanges()">
+    <!-- Price Range -->
+    <div class="cf-group">
+      <span class="cf-label">{{ 'catalog.filters.priceRange' | transloco }}</span>
+      <div class="cf-range-row">
+        <input
+          type="number"
+          min="0"
+          inputmode="numeric"
+          name="minPrice"
+          class="cf-num-input tabular-nums"
+          dir="ltr"
+          [ngModel]="minPriceDraft()"
+          (ngModelChange)="minPriceDraft.set($event)"
+          (blur)="commitRanges()"
+          [placeholder]="'catalog.filters.min' | transloco"
+          [attr.aria-label]="
+            ('catalog.filters.priceRange' | transloco) + ' ' + ('catalog.filters.min' | transloco)
+          "
+        />
+        <span class="cf-range-dash" aria-hidden="true">–</span>
+        <input
+          type="number"
+          min="0"
+          inputmode="numeric"
+          name="maxPrice"
+          class="cf-num-input tabular-nums"
+          dir="ltr"
+          [ngModel]="maxPriceDraft()"
+          (ngModelChange)="maxPriceDraft.set($event)"
+          (blur)="commitRanges()"
+          [placeholder]="'catalog.filters.max' | transloco"
+          [attr.aria-label]="
+            ('catalog.filters.priceRange' | transloco) + ' ' + ('catalog.filters.max' | transloco)
+          "
+        />
+      </div>
+    </div>
+
+    <!-- Width Range -->
+    <div class="cf-group">
+      <span class="cf-label">{{ 'catalog.filters.widthRange' | transloco }}</span>
+      <div class="cf-range-row">
+        <input
+          type="number"
+          min="0"
+          inputmode="numeric"
+          name="minWidth"
+          class="cf-num-input tabular-nums"
+          dir="ltr"
+          [ngModel]="minWidthDraft()"
+          (ngModelChange)="minWidthDraft.set($event)"
+          (blur)="commitRanges()"
+          [placeholder]="'catalog.filters.min' | transloco"
+          [attr.aria-label]="
+            ('catalog.filters.widthRange' | transloco) + ' ' + ('catalog.filters.min' | transloco)
+          "
+        />
+        <span class="cf-range-dash" aria-hidden="true">–</span>
+        <input
+          type="number"
+          min="0"
+          inputmode="numeric"
+          name="maxWidth"
+          class="cf-num-input tabular-nums"
+          dir="ltr"
+          [ngModel]="maxWidthDraft()"
+          (ngModelChange)="maxWidthDraft.set($event)"
+          (blur)="commitRanges()"
+          [placeholder]="'catalog.filters.max' | transloco"
+          [attr.aria-label]="
+            ('catalog.filters.widthRange' | transloco) + ' ' + ('catalog.filters.max' | transloco)
+          "
+        />
+      </div>
+    </div>
+
+    <!-- Height Range -->
+    <div class="cf-group">
+      <span class="cf-label">{{ 'catalog.filters.heightRange' | transloco }}</span>
+      <div class="cf-range-row">
+        <input
+          type="number"
+          min="0"
+          inputmode="numeric"
+          name="minHeight"
+          class="cf-num-input tabular-nums"
+          dir="ltr"
+          [ngModel]="minHeightDraft()"
+          (ngModelChange)="minHeightDraft.set($event)"
+          (blur)="commitRanges()"
+          [placeholder]="'catalog.filters.min' | transloco"
+          [attr.aria-label]="
+            ('catalog.filters.heightRange' | transloco) + ' ' + ('catalog.filters.min' | transloco)
+          "
+        />
+        <span class="cf-range-dash" aria-hidden="true">–</span>
+        <input
+          type="number"
+          min="0"
+          inputmode="numeric"
+          name="maxHeight"
+          class="cf-num-input tabular-nums"
+          dir="ltr"
+          [ngModel]="maxHeightDraft()"
+          (ngModelChange)="maxHeightDraft.set($event)"
+          (blur)="commitRanges()"
+          [placeholder]="'catalog.filters.max' | transloco"
+          [attr.aria-label]="
+            ('catalog.filters.heightRange' | transloco) + ' ' + ('catalog.filters.max' | transloco)
+          "
+        />
+      </div>
+    </div>
+
+    <button type="submit" class="cf-apply-btn">
+      {{ 'catalog.filters.apply' | transloco }}
+    </button>
+  </form>
+
+  @if (hasActiveFilters()) {
+    <button type="button" class="cf-clear-btn" (click)="clearedAll.emit()">
+      {{ 'catalog.filters.clearAll' | transloco }}
+    </button>
+  }
+</div>

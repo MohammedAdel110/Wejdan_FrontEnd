@@ -1,0 +1,298 @@
+:host {
+  display: block;
+}
+
+.art-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.art-gallery__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.25rem, 3.4vw, 2.75rem);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  min-block-size: clamp(20rem, 48vw, 34rem);
+  transition:
+    background-color var(--duration-base) var(--ease-gallery),
+    border-color var(--duration-base) var(--ease-gallery);
+}
+
+.art-gallery__counter {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-start: var(--space-4);
+  z-index: 2;
+  padding-block: 0.25rem;
+  padding-inline: 0.625rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.art-gallery__matte {
+  inline-size: min(100%, 31rem);
+  padding: clamp(0.625rem, 1.5vw, 1.125rem);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.08);
+  transition:
+    border-color var(--duration-base) var(--ease-gallery),
+    box-shadow var(--duration-base) var(--ease-gallery),
+    padding var(--duration-base) var(--ease-gallery);
+}
+
+:host-context(html[data-theme='dark']) .art-gallery__matte {
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.5);
+}
+
+.art-gallery__matte--framed {
+  border-width: 10px;
+  border-color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--sand-strong),
+    0 26px 54px rgba(0, 0, 0, 0.16);
+}
+
+:host-context(html[data-theme='dark']) .art-gallery__matte--framed {
+  border-color: #3a342c;
+  box-shadow:
+    inset 0 0 0 1px var(--sand-strong),
+    0 30px 64px rgba(0, 0, 0, 0.65);
+}
+
+.art-gallery__canvas {
+  position: relative;
+  inline-size: 100%;
+  max-block-size: 30rem;
+  overflow: hidden;
+  background-color: var(--bg);
+  border: 1px solid var(--ink-subtle);
+}
+
+.art-gallery__zoom-trigger {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.art-gallery__img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--ease-gallery);
+}
+
+.art-gallery__zoom-trigger:hover .art-gallery__img {
+  transform: scale(1.018);
+}
+
+/* Museum Linen Calligraphy Fallback */
+.art-gallery__linen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--space-6);
+  background: var(--card-linen-bg);
+}
+
+.art-gallery__linen-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--space-6);
+  border: 1px solid var(--sand-hairline);
+}
+
+.art-gallery__linen-mark {
+  inline-size: auto;
+  block-size: 3rem;
+  opacity: 0.52;
+}
+
+.art-gallery__linen-title {
+  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.art-gallery__linen-dims {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.art-gallery__linen-note {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+:host-context(html[lang='ar']) .art-gallery__linen-note {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Stage Prev / Next Arrows */
+.art-gallery__nav-arrows {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  z-index: 2;
+}
+
+.art-gallery__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.375rem;
+  block-size: 2.375rem;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-gallery),
+    border-color var(--duration-fast) var(--ease-gallery),
+    color var(--duration-fast) var(--ease-gallery);
+}
+
+.art-gallery__arrow:hover {
+  border-color: var(--brand-ribbon);
+  color: var(--brand-ribbon);
+  background-color: var(--brand-ribbon-soft);
+}
+
+/* Stage Action Bar */
+.art-gallery__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.art-gallery__action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-gallery),
+    border-color var(--duration-fast) var(--ease-gallery),
+    color var(--duration-fast) var(--ease-gallery);
+}
+
+:host-context(html[lang='ar']) .art-gallery__action-btn {
+  letter-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.art-gallery__action-btn:hover:not(:disabled) {
+  border-color: var(--brand-ribbon);
+  color: var(--brand-ribbon-deep);
+  background-color: var(--brand-ribbon-soft);
+}
+
+.art-gallery__action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.art-gallery__caption {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* Thumbnail Rail */
+.art-gallery__thumbs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-block: var(--space-1);
+}
+
+.art-gallery__thumb {
+  position: relative;
+  flex: 0 0 auto;
+  inline-size: 4.75rem;
+  block-size: 4.75rem;
+  padding: 0.25rem;
+  background-color: var(--surface-elevated);
+  border: 1.5px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-gallery),
+    transform var(--duration-fast) var(--ease-gallery);
+}
+
+.art-gallery__thumb:hover {
+  border-color: var(--sand-strong);
+}
+
+.art-gallery__thumb.is-active {
+  border-color: var(--brand-ribbon);
+  box-shadow: 0 0 0 1px var(--brand-ribbon);
+}
+
+.art-gallery__thumb-img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.art-gallery__thumb-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  background: var(--card-linen-bg);
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 32rem) {
+  .art-gallery__actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,385 @@
+<section class="aae-page" [attr.aria-label]="'admin.artworks.editor.pageAria' | transloco">
+  <div class="aae-topbar">
+    <a class="aae-back" [routerLink]="language.link('admin', 'artworks')">
+      <lucide-icon [img]="BackIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+      <span>{{ 'admin.artworks.editor.backToList' | transloco }}</span>
+    </a>
+
+    @if (store.selectedArtwork(); as art) {
+      @if (art.publicationStatus === PublicationStatus.Published) {
+        <a class="aae-view-live" [routerLink]="language.link('artworks', art.slug)">
+          <span>{{ 'admin.artworks.list.viewStorefront' | transloco }}</span>
+          <lucide-icon [img]="ExternalIcon" [size]="14" aria-hidden="true" />
+        </a>
+      }
+    }
+  </div>
+
+  @if (isEditMode() && store.loadingDetail()) {
+    <div class="aae-skeleton">
+      <ui-skeleton height="2.25rem" width="18rem" />
+      <ui-skeleton height="16rem" />
+      <ui-skeleton height="12rem" />
+    </div>
+  } @else if (isEditMode() && store.detailNotFound()) {
+    <ui-error-state
+      [title]="'admin.artworks.editor.notFoundTitle' | transloco"
+      [message]="'admin.artworks.editor.notFoundDesc' | transloco"
+      [showRetry]="false"
+    />
+  } @else if (isEditMode() && store.detailError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.artworks.editor.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else {
+    <header class="aae-header">
+      <div>
+        <p class="gallery-eyebrow">
+          {{
+            (isEditMode()
+              ? 'admin.artworks.editor.eyebrowEdit'
+              : 'admin.artworks.editor.eyebrowNew'
+            ) | transloco
+          }}
+        </p>
+        <h1 class="aae-title font-display">
+          @if (isEditMode() && store.selectedArtwork(); as art) {
+            {{ language.isRtl() ? art.titleAr || art.titleEn : art.titleEn || art.titleAr }}
+          } @else {
+            {{ 'admin.artworks.editor.titleNew' | transloco }}
+          }
+        </h1>
+      </div>
+
+      @if (store.selectedArtwork(); as art) {
+        <div class="aae-status-badges">
+          <ui-badge [variant]="pubVariant(art.publicationStatus)" size="md" [dot]="true">
+            {{ pubKey(art.publicationStatus) | transloco }}
+          </ui-badge>
+          <ui-badge [variant]="availVariant(art.availability)" size="md">
+            {{ availKey(art.availability) | transloco }}
+          </ui-badge>
+        </div>
+      }
+    </header>
+
+    <div class="aae-layout">
+      <!-- Primary Form Column -->
+      <form class="aae-main" (submit)="submit($event)">
+        @if (formError(); as errMsg) {
+          <div class="aae-alert" role="alert">{{ errMsg }}</div>
+        }
+
+        <!-- Bilingual Content -->
+        <section class="aae-card">
+          <header class="aae-card__head">
+            <p class="gallery-eyebrow">
+              {{ 'admin.artworks.editor.bilingualEyebrow' | transloco }}
+            </p>
+            <h2 class="aae-card__title font-display">
+              {{ 'admin.artworks.editor.bilingualTitle' | transloco }}
+            </h2>
+          </header>
+
+          <div class="aae-grid-2">
+            <ui-field [label]="'admin.artworks.editor.titleEn' | transloco" [required]="true">
+              <ui-input
+                dir="ltr"
+                [maxlength]="200"
+                [value]="titleEn()"
+                [placeholder]="'admin.artworks.editor.titleEnPlaceholder' | transloco"
+                (valueChange)="onTitleEnChange($event)"
+              />
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.titleAr' | transloco" [required]="true">
+              <ui-input
+                dir="rtl"
+                [maxlength]="200"
+                [value]="titleAr()"
+                [placeholder]="'admin.artworks.editor.titleArPlaceholder' | transloco"
+                (valueChange)="titleAr.set($event)"
+              />
+            </ui-field>
+          </div>
+
+          <ui-field
+            [label]="'admin.artworks.editor.slugLabel' | transloco"
+            [hint]="'admin.artworks.editor.slugHint' | transloco"
+          >
+            <bdi dir="ltr">
+              <ui-input
+                dir="ltr"
+                [maxlength]="150"
+                [value]="slug()"
+                placeholder="golden-nile-sunset"
+                (valueChange)="onSlugChange($event)"
+              />
+            </bdi>
+          </ui-field>
+
+          <div class="aae-grid-2">
+            <ui-field [label]="'admin.artworks.editor.descEn' | transloco">
+              <div dir="ltr">
+                <ui-textarea
+                  [rows]="4"
+                  [maxlength]="4000"
+                  [showCount]="true"
+                  [value]="descriptionEn()"
+                  [placeholder]="'admin.artworks.editor.descEnPlaceholder' | transloco"
+                  (valueChange)="descriptionEn.set($event)"
+                />
+              </div>
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.descAr' | transloco">
+              <div dir="rtl">
+                <ui-textarea
+                  [rows]="4"
+                  [maxlength]="4000"
+                  [showCount]="true"
+                  [value]="descriptionAr()"
+                  [placeholder]="'admin.artworks.editor.descArPlaceholder' | transloco"
+                  (valueChange)="descriptionAr.set($event)"
+                />
+              </div>
+            </ui-field>
+          </div>
+        </section>
+
+        <!-- Specifications & Pricing -->
+        <section class="aae-card">
+          <header class="aae-card__head">
+            <p class="gallery-eyebrow">{{ 'admin.artworks.editor.specsEyebrow' | transloco }}</p>
+            <h2 class="aae-card__title font-display">
+              {{ 'admin.artworks.editor.specsTitle' | transloco }}
+            </h2>
+          </header>
+
+          <div class="aae-grid-3">
+            <ui-field [label]="'admin.artworks.editor.categoryLabel' | transloco" [required]="true">
+              <ui-select
+                [options]="categoryOptions()"
+                [value]="categoryId()"
+                [placeholder]="'admin.artworks.editor.selectPlaceholder' | transloco"
+                (valueChange)="categoryId.set($event)"
+              />
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.mediumLabel' | transloco" [required]="true">
+              <ui-select
+                [options]="mediumOptions()"
+                [value]="mediumId()"
+                [placeholder]="'admin.artworks.editor.selectPlaceholder' | transloco"
+                (valueChange)="mediumId.set($event)"
+              />
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.editionLabel' | transloco" [required]="true">
+              <ui-select
+                [options]="editionOptions()"
+                [value]="'' + editionType()"
+                (valueChange)="onEditionChange($event)"
+              />
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.widthCm' | transloco" [required]="true">
+              <bdi dir="ltr">
+                <ui-input
+                  type="number"
+                  dir="ltr"
+                  inputmode="decimal"
+                  [value]="widthCm()"
+                  (valueChange)="widthCm.set($event)"
+                />
+              </bdi>
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.heightCm' | transloco" [required]="true">
+              <bdi dir="ltr">
+                <ui-input
+                  type="number"
+                  dir="ltr"
+                  inputmode="decimal"
+                  [value]="heightCm()"
+                  (valueChange)="heightCm.set($event)"
+                />
+              </bdi>
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.basePriceEgp' | transloco" [required]="true">
+              <bdi dir="ltr">
+                <ui-input
+                  type="number"
+                  dir="ltr"
+                  inputmode="decimal"
+                  [value]="basePrice()"
+                  (valueChange)="basePrice.set($event)"
+                />
+              </bdi>
+            </ui-field>
+
+            <ui-field [label]="'admin.artworks.editor.framingMode' | transloco" [required]="true">
+              <ui-select
+                [options]="framingOptions()"
+                [value]="'' + framingMode()"
+                (valueChange)="onFramingModeChange($event)"
+              />
+            </ui-field>
+
+            @if (showFramingSurcharge()) {
+              <ui-field [label]="'admin.artworks.editor.framingSurcharge' | transloco">
+                <bdi dir="ltr">
+                  <ui-input
+                    type="number"
+                    dir="ltr"
+                    inputmode="decimal"
+                    [value]="framingSurcharge()"
+                    (valueChange)="framingSurcharge.set($event)"
+                  />
+                </bdi>
+              </ui-field>
+            }
+          </div>
+        </section>
+
+        <!-- Multi-Copy Variants -->
+        @if (isMultiCopy()) {
+          <app-artwork-variants-manager
+            [variants]="variants()"
+            [framingMode]="framingMode()"
+            [disabled]="store.saving()"
+            (variantsChange)="variants.set($event)"
+          />
+        }
+
+        <div class="aae-save-bar">
+          <ui-button type="submit" variant="primary" size="md" [loading]="store.saving()">
+            <lucide-icon uiButtonStart [img]="SaveIcon" [size]="15" aria-hidden="true" />
+            {{
+              (isEditMode()
+                ? 'admin.artworks.editor.saveChanges'
+                : 'admin.artworks.editor.createDraft'
+              ) | transloco
+            }}
+          </ui-button>
+        </div>
+      </form>
+
+      <!-- Side Publishing & Curation Column -->
+      <aside class="aae-aside">
+        @if (isEditMode() && store.selectedArtwork(); as art) {
+          <section class="aae-card">
+            <header class="aae-card__head">
+              <p class="gallery-eyebrow">
+                {{ 'admin.artworks.editor.publishingEyebrow' | transloco }}
+              </p>
+              <h2 class="aae-card__title font-display">
+                {{ 'admin.artworks.editor.publishingTitle' | transloco }}
+              </h2>
+            </header>
+
+            <p class="aae-note">{{ 'admin.artworks.editor.publishRequirements' | transloco }}</p>
+
+            <div class="aae-action-stack">
+              @if (art.publicationStatus !== PublicationStatus.Published) {
+                <ui-button
+                  variant="accent"
+                  size="md"
+                  [fullWidth]="true"
+                  [disabled]="!canPublish() || store.saving()"
+                  [loading]="store.changingStatus()"
+                  (pressed)="publish()"
+                >
+                  <lucide-icon uiButtonStart [img]="PublishIcon" [size]="15" aria-hidden="true" />
+                  {{ 'admin.artworks.editor.publishCta' | transloco }}
+                </ui-button>
+              }
+
+              @if (art.publicationStatus !== PublicationStatus.Archived) {
+                <ui-button
+                  variant="secondary"
+                  size="md"
+                  [fullWidth]="true"
+                  [loading]="store.changingStatus()"
+                  (pressed)="archive()"
+                >
+                  <lucide-icon uiButtonStart [img]="ArchiveIcon" [size]="15" aria-hidden="true" />
+                  {{ 'admin.artworks.editor.archiveCta' | transloco }}
+                </ui-button>
+              }
+            </div>
+          </section>
+
+          <section class="aae-card">
+            <header class="aae-card__head">
+              <p class="gallery-eyebrow">
+                {{ 'admin.artworks.editor.curationEyebrow' | transloco }}
+              </p>
+              <h2 class="aae-card__title font-display">
+                {{ 'admin.artworks.editor.curationTitle' | transloco }}
+              </h2>
+            </header>
+
+            <div class="aae-checks">
+              <ui-checkbox
+                [checked]="art.isFeaturedHero"
+                [disabled]="
+                  storefrontStore.savingFeatured() ||
+                  art.publicationStatus !== PublicationStatus.Published
+                "
+                [label]="'admin.artworks.editor.heroToggle' | transloco"
+                [description]="'admin.artworks.editor.heroHint' | transloco"
+                (checkedChange)="toggleCurationFlag('hero', $event)"
+              />
+
+              <ui-checkbox
+                [checked]="art.isHighlight"
+                [disabled]="
+                  storefrontStore.savingFeatured() ||
+                  art.publicationStatus !== PublicationStatus.Published
+                "
+                [label]="'admin.artworks.editor.highlightToggle' | transloco"
+                [description]="'admin.artworks.editor.highlightHint' | transloco"
+                (checkedChange)="toggleCurationFlag('highlight', $event)"
+              />
+            </div>
+          </section>
+
+          <section class="aae-card aae-card--danger">
+            <header class="aae-card__head">
+              <h2 class="aae-card__title font-display">
+                {{ 'admin.artworks.editor.dangerTitle' | transloco }}
+              </h2>
+            </header>
+            <p class="aae-note">{{ 'admin.artworks.editor.dangerNote' | transloco }}</p>
+            <ui-button
+              variant="danger"
+              size="sm"
+              [loading]="store.deleting()"
+              (pressed)="confirmDelete()"
+            >
+              <lucide-icon uiButtonStart [img]="TrashIcon" [size]="14" aria-hidden="true" />
+              {{ 'admin.artworks.editor.deleteCta' | transloco }}
+            </ui-button>
+          </section>
+        } @else {
+          <section class="aae-card">
+            <p class="gallery-eyebrow">{{ 'admin.artworks.media.eyebrow' | transloco }}</p>
+            <h2 class="aae-card__title font-display">
+              {{ 'admin.artworks.editor.saveFirstTitle' | transloco }}
+            </h2>
+            <p class="aae-note">{{ 'admin.artworks.editor.saveFirstDesc' | transloco }}</p>
+          </section>
+        }
+      </aside>
+    </div>
+
+    <!-- Media Studio (full width below form on edit mode) -->
+    @if (isEditMode() && store.selectedArtwork(); as art) {
+      <app-artwork-media-manager [artworkId]="art.id" [media]="art.media" />
+    }
+  }
+</section>

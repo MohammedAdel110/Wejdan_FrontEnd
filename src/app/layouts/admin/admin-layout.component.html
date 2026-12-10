@@ -1,0 +1,158 @@
+<div class="studio-shell">
+  <app-skip-link targetId="admin-main" />
+
+  @if (railOpen()) {
+    <button
+      type="button"
+      class="studio-rail-backdrop"
+      tabindex="-1"
+      [attr.aria-label]="'a11y.closeMenu' | transloco"
+      (click)="railOpen.set(false)"
+    ></button>
+  }
+
+  <aside class="studio-rail" [class.is-open]="railOpen()">
+    <div class="studio-rail__head">
+      <a [routerLink]="language.link('admin')" [attr.aria-label]="'brand.name' | transloco">
+        <app-brand-logo size="sm" />
+      </a>
+      <button
+        type="button"
+        class="rail-close"
+        [attr.aria-label]="'a11y.closeMenu' | transloco"
+        (click)="railOpen.set(false)"
+      >
+        <lucide-icon [img]="CloseIcon" [size]="18" aria-hidden="true" />
+      </button>
+    </div>
+
+    <p class="gallery-eyebrow studio-rail__eyebrow">
+      {{ 'layouts.admin.eyebrow' | transloco }}
+    </p>
+
+    <nav class="studio-nav" [attr.aria-label]="'a11y.adminNav' | transloco">
+      @for (group of navGroups; track group.sectionKey) {
+        <div class="studio-nav__group">
+          <p class="studio-nav__heading">{{ group.sectionKey | transloco }}</p>
+          @for (item of group.items; track item.path) {
+            <a
+              class="studio-nav__link"
+              [routerLink]="item.path ? language.link('admin', item.path) : language.link('admin')"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: item.path === '' }"
+              (click)="railOpen.set(false)"
+            >
+              <lucide-icon [img]="item.icon" [size]="16" [strokeWidth]="1.5" aria-hidden="true" />
+              <span>{{ item.key | transloco }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="studio-rail__footer">
+      @if (authStore.user(); as staff) {
+        <div class="studio-staff-meta">
+          <p class="studio-staff-meta__name">{{ staff.fullName || staff.email }}</p>
+          <p class="studio-staff-meta__email">
+            <bdi appBdi>{{ staff.email }}</bdi>
+          </p>
+        </div>
+      }
+      <button
+        type="button"
+        class="studio-signout-btn"
+        [disabled]="signingOut()"
+        (click)="signOut()"
+      >
+        <lucide-icon [img]="LogoutIcon" [size]="15" [strokeWidth]="1.5" aria-hidden="true" />
+        <span>{{ 'auth.menu.signOut' | transloco }}</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="studio-workspace">
+    <header class="studio-topbar">
+      <div class="studio-topbar__start">
+        <button
+          type="button"
+          class="rail-toggle"
+          [attr.aria-expanded]="railOpen()"
+          [attr.aria-label]="'a11y.openMenu' | transloco"
+          (click)="railOpen.set(true)"
+        >
+          <lucide-icon [img]="MenuIcon" [size]="20" aria-hidden="true" />
+        </button>
+
+        <span class="studio-topbar__title">{{ 'layouts.admin.title' | transloco }}</span>
+
+        <span
+          class="studio-live-pill"
+          [class.studio-live-pill--connected]="connectionState() === 'connected'"
+          [class.studio-live-pill--pending]="
+            connectionState() === 'connecting' || connectionState() === 'reconnecting'
+          "
+          [class.studio-live-pill--offline]="connectionState() === 'disconnected'"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="studio-live-dot" aria-hidden="true"></span>
+          <span>{{ connectionLabelKey() | transloco }}</span>
+        </span>
+      </div>
+
+      <div class="studio-topbar__end">
+        <button
+          type="button"
+          class="studio-sound-btn"
+          [class.is-enabled]="adminLive.soundEnabled()"
+          [attr.aria-pressed]="adminLive.soundEnabled()"
+          [attr.aria-label]="
+            (adminLive.soundEnabled()
+              ? 'layouts.admin.sound.disableAria'
+              : 'layouts.admin.sound.enableAria'
+            ) | transloco
+          "
+          (click)="toggleSound()"
+        >
+          <lucide-icon
+            [img]="adminLive.soundEnabled() ? VolumeOnIcon : VolumeOffIcon"
+            [size]="15"
+            [strokeWidth]="1.7"
+            aria-hidden="true"
+          />
+          <span class="studio-sound-btn__label">
+            {{
+              (adminLive.soundEnabled() ? 'layouts.admin.sound.on' : 'layouts.admin.sound.off')
+                | transloco
+            }}
+          </span>
+        </button>
+
+        @if (authStore.user(); as staff) {
+          <span class="studio-topbar__staff" [title]="staff.email">
+            {{ staff.fullName || staff.email }}
+          </span>
+        }
+
+        <app-language-switcher [compact]="true" />
+        <app-theme-toggle />
+
+        <button
+          type="button"
+          class="studio-topbar__signout"
+          [disabled]="signingOut()"
+          [attr.aria-label]="'auth.menu.signOut' | transloco"
+          [title]="'auth.menu.signOut' | transloco"
+          (click)="signOut()"
+        >
+          <lucide-icon [img]="LogoutIcon" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+
+    <main id="admin-main" class="studio-main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

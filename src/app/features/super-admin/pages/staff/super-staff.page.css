@@ -1,0 +1,173 @@
+.st-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-inline-size: 82rem;
+}
+
+.st-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.st-header__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.st-header__title {
+  margin: 0;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.st-header__subtitle {
+  margin: 0;
+  max-inline-size: 46rem;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.st-header__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.st-person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.st-person__name {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.st-person__email {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.st-nowrap {
+  white-space: nowrap;
+}
+
+.st-muted {
+  color: var(--ink-muted);
+}
+
+.st-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.st-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.st-security-note {
+  margin: 0;
+  padding: var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.st-form-error {
+  margin: 0;
+  padding: var(--space-3);
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-xs);
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+
+.st-invite-success {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.st-modal-copy {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.st-invite-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--brand-ribbon-border);
+  border-radius: var(--radius-xs);
+}
+
+.st-invite-box__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-ribbon-deep);
+}
+
+:host-context(html[lang='ar']) .st-invite-box__label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.st-invite-box__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.st-invite-box__url {
+  flex: 1 1 14rem;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--sand-hairline);
+  border-radius: var(--radius-xs);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.st-invite-box__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.st-invite-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.st-invite-expiry strong {
+  color: var(--ink);
+}

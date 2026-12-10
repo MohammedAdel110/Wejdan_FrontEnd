@@ -1,0 +1,70 @@
+<section class="hl-band">
+  <div class="hl-band__spotlight" aria-hidden="true"></div>
+
+  <div class="gallery-container hl-band__inner">
+    <!-- Exhibition Header -->
+    <header class="hl-head">
+      <div class="hl-head__meta">
+        <span class="hl-index tabular-nums">{{ 'home.highlights.index' | transloco }}</span>
+        <span class="hl-eyebrow">{{ 'home.highlights.eyebrow' | transloco }}</span>
+      </div>
+
+      <div class="hl-head__row">
+        <div class="hl-head__titles">
+          <h2 class="hl-title font-display">{{ 'home.highlights.title' | transloco }}</h2>
+          <p class="hl-subtitle">{{ 'home.highlights.subtitle' | transloco }}</p>
+        </div>
+
+        <a class="hl-view-all" [routerLink]="language.link('store')">
+          <span>{{ 'home.highlights.viewAll' | transloco }}</span>
+          <span class="icon-directional" aria-hidden="true">
+            <lucide-icon [img]="ArrowIcon" [size]="16" [strokeWidth]="1.5" />
+          </span>
+        </a>
+      </div>
+    </header>
+
+    <hr class="hl-hairline" />
+
+    <!-- Content States -->
+    @if (loading()) {
+      <div class="hl-grid" aria-busy="true">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="hl-skeleton-card">
+            <div class="hl-skeleton-frame"></div>
+            <div class="hl-skeleton-line hl-skeleton-line--wide"></div>
+            <div class="hl-skeleton-line"></div>
+          </div>
+        }
+      </div>
+    } @else if (artworks().length > 0) {
+      <div class="hl-grid">
+        @for (art of artworks(); track art.id; let idx = $index) {
+          <div class="hl-card-item" [class.hl-card-item--offset]="idx % 2 === 1">
+            <app-artwork-card [artwork]="art" surface="dark" [indexLabel]="formatIndex(idx)" />
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- Curated Editorial Dark-Room Fallback -->
+      <div class="hl-empty">
+        <span class="hl-eyebrow">{{ 'home.highlights.emptyEyebrow' | transloco }}</span>
+        <h3 class="hl-empty__title font-display">
+          {{ 'home.highlights.emptyTitle' | transloco }}
+        </h3>
+        <p class="hl-empty__body">{{ 'home.highlights.emptyBody' | transloco }}</p>
+        <div class="hl-empty__actions">
+          <a class="hl-btn hl-btn--light" [routerLink]="language.link('store')">
+            <span>{{ 'home.highlights.emptyPrimary' | transloco }}</span>
+            <span class="icon-directional" aria-hidden="true">
+              <lucide-icon [img]="ArrowIcon" [size]="15" [strokeWidth]="1.6" />
+            </span>
+          </a>
+          <a class="hl-btn hl-btn--outline" [routerLink]="language.link('commission', 'new')">
+            {{ 'home.highlights.emptySecondary' | transloco }}
+          </a>
+        </div>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,308 @@
+<section class="acd-page" [attr.aria-label]="'admin.commissions.detail.pageAria' | transloco">
+  <a class="acd-back-link" [routerLink]="language.link('admin', 'commissions')">
+    <lucide-icon [img]="BackIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+    <span>{{ 'admin.commissions.detail.backToList' | transloco }}</span>
+  </a>
+
+  @if (store.loadingDetail() && !store.selectedCommission()) {
+    <div class="acd-skeleton" aria-busy="true">
+      <div class="acd-card">
+        <ui-skeleton variant="text" width="40%" height="2rem" />
+        <ui-skeleton variant="rect" height="14rem" />
+      </div>
+    </div>
+  } @else if (store.detailNotFound()) {
+    <ui-empty-state
+      [eyebrow]="'admin.commissions.detail.notFoundEyebrow' | transloco"
+      [title]="'admin.commissions.detail.notFoundTitle' | transloco"
+      [description]="'admin.commissions.detail.notFoundDesc' | transloco"
+    >
+      <a class="acd-back-btn" [routerLink]="language.link('admin', 'commissions')">
+        {{ 'admin.commissions.detail.backToList' | transloco }}
+      </a>
+    </ui-empty-state>
+  } @else if (store.detailError(); as err) {
+    <ui-error-state
+      [error]="err"
+      [title]="'admin.commissions.detail.errorTitle' | transloco"
+      (retry)="reload()"
+    />
+  } @else if (store.selectedCommission(); as req) {
+    <!-- Header -->
+    <header class="acd-header">
+      <div>
+        <p class="gallery-eyebrow">{{ 'admin.commissions.detail.eyebrow' | transloco }}</p>
+        <div class="acd-header__row">
+          <h1 class="acd-title font-display">{{ req.customerName }}</h1>
+          <ui-badge [variant]="statusVariant(req.status)" size="md" [dot]="true">
+            {{ statusKey(req.status) | transloco }}
+          </ui-badge>
+        </div>
+        <p class="acd-submeta">
+          <bdi dir="ltr">{{ req.widthCm }} × {{ req.heightCm }} cm</bdi>
+          <span>·</span>
+          <span>{{ language.isRtl() ? req.mediumNameAr : req.mediumNameEn }}</span>
+          <span>·</span>
+          <bdi dir="ltr">{{ req.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+        </p>
+      </div>
+
+      @if (canDecline()) {
+        <ui-button variant="danger" size="sm" (pressed)="declineModalOpen.set(true)">
+          <lucide-icon uiButtonStart [img]="DeclineIcon" [size]="14" aria-hidden="true" />
+          {{ 'admin.commissions.detail.declineCta' | transloco }}
+        </ui-button>
+      }
+    </header>
+
+    <!-- Linked Order Banner (AwaitingDeposit / Converted) -->
+    @if (req.orderId; as linkedOrderId) {
+      <section class="acd-linked-banner">
+        <div>
+          <p class="gallery-eyebrow">
+            {{ 'admin.commissions.detail.linkedOrderEyebrow' | transloco }}
+          </p>
+          <h2 class="acd-linked-banner__title font-display">
+            {{ 'admin.commissions.detail.linkedOrderTitle' | transloco }}
+          </h2>
+          <p class="acd-linked-banner__desc">
+            {{ 'admin.commissions.detail.linkedOrderDesc' | transloco }}
+          </p>
+        </div>
+
+        <a class="acd-linked-cta" [routerLink]="language.link('admin', 'orders', linkedOrderId)">
+          <span>{{ 'admin.commissions.detail.openLinkedOrder' | transloco }}</span>
+          <lucide-icon [img]="ArrowIcon" [size]="15" class="icon-directional" aria-hidden="true" />
+        </a>
+      </section>
+    }
+
+    <!-- Declined Reason Banner -->
+    @if (req.status === CustomRequestStatus.Declined) {
+      <section class="acd-declined-banner" role="status">
+        <h2 class="acd-declined-banner__title font-display">
+          {{ 'admin.commissions.detail.declinedBannerTitle' | transloco }}
+        </h2>
+        @if (req.declineReason) {
+          <p class="acd-declined-banner__reason">{{ req.declineReason }}</p>
+        }
+      </section>
+    }
+
+    <!-- Two-Column Workspace -->
+    <div class="acd-grid">
+      <div class="acd-col-side">
+        <!-- Private Reference Image Viewer (FR-COM-02) -->
+        <section class="acd-card">
+          <div class="acd-card-head">
+            <div>
+              <p class="gallery-eyebrow">
+                {{ 'admin.commissions.detail.referenceEyebrow' | transloco }}
+              </p>
+              <h2 class="acd-card-title font-display">
+                {{ 'admin.commissions.detail.referenceTitle' | transloco }}
+              </h2>
+            </div>
+
+            @if (!imageFailed() && req.referenceImageUrl) {
+              <ui-button variant="ghost" size="sm" (pressed)="imageModalOpen.set(true)">
+                <lucide-icon uiButtonStart [img]="ExpandIcon" [size]="14" aria-hidden="true" />
+                {{ 'admin.commissions.detail.expandImage' | transloco }}
+              </ui-button>
+            }
+          </div>
+
+          @if (imageFailed() || !req.referenceImageUrl) {
+            <div class="acd-image-fallback">
+              <p>{{ 'commissions.detail.signedUrlExpired' | transloco }}</p>
+              <ui-button variant="secondary" size="sm" (pressed)="refreshSignedUrl()">
+                <lucide-icon uiButtonStart [img]="RefreshIcon" [size]="14" aria-hidden="true" />
+                {{ 'commissions.detail.refreshLink' | transloco }}
+              </ui-button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="acd-image-frame"
+              [attr.aria-label]="'admin.commissions.detail.expandImage' | transloco"
+              (click)="imageModalOpen.set(true)"
+            >
+              <img
+                class="acd-image no-rtl-flip"
+                [src]="req.referenceImageUrl"
+                [alt]="'commissions.detail.referenceAlt' | transloco"
+                (error)="imageFailed.set(true)"
+              />
+            </button>
+          }
+        </section>
+
+        <!-- Collector & Request Brief -->
+        <section class="acd-card">
+          <div>
+            <p class="gallery-eyebrow">{{ 'admin.commissions.detail.briefEyebrow' | transloco }}</p>
+            <h2 class="acd-card-title font-display">
+              {{ 'admin.commissions.detail.briefTitle' | transloco }}
+            </h2>
+          </div>
+
+          <dl class="acd-dl">
+            <div class="acd-dl__row">
+              <dt>{{ 'admin.commissions.detail.customerLabel' | transloco }}</dt>
+              <dd>{{ req.customerName }}</dd>
+            </div>
+            <div class="acd-dl__row">
+              <dt>{{ 'admin.commissions.detail.phoneLabel' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ req.customerPhone }}</bdi>
+              </dd>
+            </div>
+            <div class="acd-dl__row">
+              <dt>{{ 'admin.commissions.detail.dimensionsLabel' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ req.widthCm }} × {{ req.heightCm }} cm</bdi>
+              </dd>
+            </div>
+            <div class="acd-dl__row">
+              <dt>{{ 'admin.commissions.detail.mediumLabel' | transloco }}</dt>
+              <dd>{{ language.isRtl() ? req.mediumNameAr : req.mediumNameEn }}</dd>
+            </div>
+            <div class="acd-dl__row">
+              <dt>{{ 'admin.commissions.detail.framingLabel' | transloco }}</dt>
+              <dd>
+                {{
+                  (req.wantsFrame ? 'commissions.framing.framed' : 'commissions.framing.unframed')
+                    | transloco
+                }}
+              </dd>
+            </div>
+            <div class="acd-dl__row">
+              <dt>{{ 'admin.commissions.detail.submittedLabel' | transloco }}</dt>
+              <dd class="tabular-nums">
+                <bdi dir="ltr">{{ req.createdAtUtc | cairoDate: 'datetime' }}</bdi>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="acd-notes">
+            <p class="acd-notes__label">{{ 'admin.commissions.detail.notesLabel' | transloco }}</p>
+            <p class="acd-notes__body">
+              {{ req.notes || ('admin.commissions.detail.noNotes' | transloco) }}
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <div class="acd-col-main">
+        <!-- Quote / Revise Quote Studio (FR-COM-04, FR-COM-06, FR-COM-07) -->
+        @if (canQuote()) {
+          <app-admin-quote-form [commission]="req" />
+        }
+
+        <!-- Quote Revision History -->
+        <section class="acd-card">
+          <div>
+            <p class="gallery-eyebrow">
+              {{ 'admin.commissions.detail.quoteHistoryEyebrow' | transloco }}
+            </p>
+            <h2 class="acd-card-title font-display">
+              {{ 'admin.commissions.detail.quoteHistoryTitle' | transloco }}
+            </h2>
+          </div>
+
+          @if (sortedQuotes().length === 0) {
+            <p class="acd-muted">{{ 'admin.commissions.detail.noQuotesYet' | transloco }}</p>
+          } @else {
+            <ol class="acd-quotes">
+              @for (quote of sortedQuotes(); track quote.id) {
+                <li
+                  class="acd-quote-item"
+                  [class.acd-quote-item--active]="quote.status === CustomQuoteStatus.Active"
+                >
+                  <div class="acd-quote-item__head">
+                    <strong>
+                      {{ 'commissions.quote.versionTitle' | transloco: { version: quote.version } }}
+                    </strong>
+                    <ui-badge [variant]="quoteVariant(quote.status)" size="sm">
+                      {{ quoteKey(quote.status) | transloco }}
+                    </ui-badge>
+                  </div>
+
+                  <div class="acd-quote-metrics">
+                    <div>
+                      <span class="acd-metric-label">{{
+                        'commissions.quote.totalPrice' | transloco
+                      }}</span>
+                      <strong class="tabular-nums"
+                        ><bdi dir="ltr">{{ quote.totalPrice | money }}</bdi></strong
+                      >
+                    </div>
+                    <div>
+                      <span class="acd-metric-label">
+                        {{ 'commissions.quote.depositDue' | transloco }}
+                        (<bdi dir="ltr">{{ quote.depositPercent }}%</bdi>)
+                      </span>
+                      <strong class="tabular-nums"
+                        ><bdi dir="ltr">{{ quote.depositAmount | money }}</bdi></strong
+                      >
+                    </div>
+                    <div>
+                      <span class="acd-metric-label">
+                        {{ 'commissions.quote.remainingBalance' | transloco }}
+                      </span>
+                      <strong class="tabular-nums">
+                        <bdi dir="ltr">{{ remainingBalance(quote) | money }}</bdi>
+                      </strong>
+                    </div>
+                    <div>
+                      <span class="acd-metric-label">{{
+                        'commissions.quote.duration' | transloco
+                      }}</span>
+                      <strong class="tabular-nums">
+                        {{
+                          'commissions.quote.daysValue' | transloco: { days: quote.durationDays }
+                        }}
+                      </strong>
+                    </div>
+                  </div>
+
+                  @if (quote.message) {
+                    <p class="acd-quote-msg">{{ quote.message }}</p>
+                  }
+
+                  <p class="acd-quote-valid">
+                    {{ 'commissions.quote.validUntil' | transloco }}:
+                    <bdi dir="ltr">{{ quote.validUntilUtc | cairoDate: 'datetime' }}</bdi>
+                  </p>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      </div>
+    </div>
+
+    <!-- Full-View Reference Image Modal -->
+    <ui-modal
+      [open]="imageModalOpen()"
+      [title]="'admin.commissions.detail.fullViewTitle' | transloco"
+      size="lg"
+      (openChange)="imageModalOpen.set($event)"
+    >
+      <div class="acd-modal-img-wrap">
+        <img
+          class="acd-modal-img no-rtl-flip"
+          [src]="req.referenceImageUrl"
+          [alt]="'commissions.detail.referenceAlt' | transloco"
+        />
+      </div>
+    </ui-modal>
+
+    <!-- Decline Commission Modal -->
+    <app-admin-decline-commission-modal
+      [open]="declineModalOpen()"
+      [requestId]="req.id"
+      (openChange)="declineModalOpen.set($event)"
+    />
+  }
+</section>
