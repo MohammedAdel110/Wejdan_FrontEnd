@@ -1,5 +1,6 @@
-﻿{
+{
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://wejdan.runasp.net/api/" },
     { "source": "/(.*)", "destination": "/index.csr.html" }
   ]
 }
